@@ -50,6 +50,12 @@
           </span>
           Prüfungen
         </button>
+        <button class="nav-button" data-view="settings">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
+          </span>
+          Einstellungen
+        </button>
       </nav>
 
       <div class="sidebar-bottom">
@@ -147,7 +153,47 @@
             </div>
             <button class="primary-button">Mit KI erstellen</button>
           </form>
-          <pre id="examResult" class="result"></pre>
+          <div id="examResult" class="exam-sheet-container"></div>
+        </div>
+      </section>
+
+      <section id="settings" class="view tool-view">
+        <header class="topbar">
+          <div class="topbar-title">
+            <strong>Einstellungen</strong>
+            <span>Personalisiere Sigma AI</span>
+          </div>
+        </header>
+        <div class="tool-content">
+          <div class="page-heading">
+            <span class="eyebrow">ANPASSEN</span>
+            <h1>Einstellungen</h1>
+            <p>Sprache, Erscheinungsbild und Oberfläche anpassen.</p>
+          </div>
+          <div class="settings-grid">
+            <section class="settings-card">
+              <h2>Sprache</h2>
+              <p>Sprache der Oberfläche</p>
+              <select id="languageSetting">
+                <option value="de">Deutsch</option>
+                <option value="en">English</option>
+              </select>
+            </section>
+            <section class="settings-card">
+              <h2>Design</h2>
+              <p>Farbschema der App</p>
+              <div class="segmented" id="themeSetting">
+                <button type="button" data-theme="dark">Schwarz</button>
+                <button type="button" data-theme="midnight">Mitternacht</button>
+                <button type="button" data-theme="light">Hell</button>
+              </div>
+            </section>
+            <section class="settings-card">
+              <h2>Prüfungsblatt</h2>
+              <p>Darstellung der Aufgaben</p>
+              <label class="toggle-row"><input id="compactSetting" type="checkbox"> Kompakte Aufgabenblätter</label>
+            </section>
+          </div>
         </div>
       </section>
     </main>

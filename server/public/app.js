@@ -82,6 +82,57 @@ if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 
+const settings = {
+  language: localStorage.getItem("sigmaLanguage") || "de",
+  theme: localStorage.getItem("sigmaTheme") || "dark",
+  compact: localStorage.getItem("sigmaCompact") === "true"
+};
+
+function applySettings() {
+  document.documentElement.lang = settings.language;
+  document.body.classList.remove("theme-midnight", "theme-light");
+  if (settings.theme !== "dark") document.body.classList.add(`theme-${settings.theme}`);
+  document.getElementById("languageSetting").value = settings.language;
+  document.getElementById("compactSetting").checked = settings.compact;
+  document.querySelectorAll("#themeSetting button").forEach(button => {
+    button.classList.toggle("active", button.dataset.theme === settings.theme);
+  });
+  const navLabels = settings.language === "en"
+    ? ["New chat", "Study plan", "Exams", "Settings"]
+    : ["Neue Unterhaltung", "Lernplan", "Prüfungen", "Einstellungen"];
+  document.querySelectorAll(".nav-button").forEach((button, index) => {
+    const textNode = [...button.childNodes].find(node =>
+      node.nodeType === Node.TEXT_NODE && node.textContent.trim()
+    );
+    if (textNode) textNode.textContent = ` ${navLabels[index]} `;
+  });
+  const subjectLabel = settings.language === "en" ? "Subject" : "Fach";
+  const topicLabel = settings.language === "en" ? "Topic" : "Thema";
+  const subjectInput = document.querySelector("#examForm [name=subject]");
+  const topicInput = document.querySelector("#examForm [name=topic]");
+  if (subjectInput) subjectInput.closest("label").childNodes[0].textContent = `${subjectLabel} `;
+  if (topicInput) topicInput.closest("label").childNodes[0].textContent = `${topicLabel} `;
+}
+
+document.getElementById("languageSetting").addEventListener("change", event => {
+  settings.language = event.target.value;
+  localStorage.setItem("sigmaLanguage", settings.language);
+  applySettings();
+});
+document.querySelectorAll("#themeSetting button").forEach(button => {
+  button.addEventListener("click", () => {
+    settings.theme = button.dataset.theme;
+    localStorage.setItem("sigmaTheme", settings.theme);
+    applySettings();
+  });
+});
+document.getElementById("compactSetting").addEventListener("change", event => {
+  settings.compact = event.target.checked;
+  localStorage.setItem("sigmaCompact", String(settings.compact));
+  document.getElementById("examResult").querySelector(".exam-sheet")?.classList.toggle("compact", settings.compact);
+});
+applySettings();
+
 addMessage("Hey! Ich bin Sigma AI. Woran möchtest du heute arbeiten?", false);
 
 document.querySelectorAll(".nav-button").forEach(button => {
@@ -189,20 +240,77 @@ document.getElementById("planForm").addEventListener("submit", async event => {
   }
 });
 
+function renderExamSheet(exam, subject, topic) {
+  const container = document.getElementById("examResult");
+  const sheet = document.createElement("article");
+  sheet.className = `exam-sheet${settings.compact ? " compact" : ""}`;
+
+  const title = exam.title || exam.kind || "Prüfung";
+  const instructions = exam.instructions || "Bearbeite die Aufgaben vollständig. Gib nachvollziehbare Antworten an.";
+  const tasks = Array.isArray(exam.tasks) ? exam.tasks : [];
+  sheet.innerHTML = `
+    <header class="exam-sheet-header">
+      <div>
+        <h1>${escapeHtml(title)}</h1>
+        <p>${escapeHtml(instructions)}</p>
+      </div>
+      <div class="exam-meta">
+        <span><b>Fach</b><b>${escapeHtml(subject)}</b></span>
+        <span><b>Thema</b><b>${escapeHtml(topic)}</b></span>
+        <span><b>Datum</b><b>____.__.__</b></span>
+        <span><b>Zeit</b><b>${escapeHtml(exam.durationMinutes || "")} Min.</b></span>
+      </div>
+    </header>
+    <div class="exam-student-fields">
+      <span>Name: __________________________</span>
+      <span>Klasse: ____________</span>
+    </div>
+  `;
+
+  tasks.forEach((task, index) => {
+    const taskElement = document.createElement("section");
+    taskElement.className = "exam-task";
+    const taskType = String(task.type || "").toLowerCase();
+    let answer = '<div class="exam-answer-lines" aria-label="Antwortbereich"></div>';
+    const options = Array.isArray(task.options) ? task.options : [];
+    if (taskType.includes("multiple") || taskType.includes("choice") || options.length) {
+      answer = `<div class="exam-options">${options.map((option, optionIndex) =>
+        `<div class="exam-option"><i></i><span>${String.fromCharCode(65 + optionIndex)}) ${escapeHtml(String(option))}</span></div>`
+      ).join("")}</div>`;
+    }
+    taskElement.innerHTML = `
+      <div class="exam-task-number">${index + 1}</div>
+      <div>
+        <div class="exam-task-prompt">${escapeHtml(String(task.prompt || ""))}</div>
+        ${answer}
+      </div>
+      <div class="exam-task-points">${Number(task.points) || 0} P.</div>
+    `;
+    sheet.appendChild(taskElement);
+  });
+  container.replaceChildren(sheet);
+}
+
+function escapeHtml(value) {
+  const element = document.createElement("div");
+  element.textContent = String(value);
+  return element.innerHTML;
+}
+
 document.getElementById("examForm").addEventListener("submit", async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(event.currentTarget));
   data.durationMinutes = Number(data.durationMinutes);
   const output = document.getElementById("examResult");
-  output.textContent = "Prüfung wird erstellt…";
+  output.innerHTML = '<div class="result">Prüfung wird erstellt…</div>';
   try {
     const result = await api("/api/exam", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data)
     });
-    output.textContent = JSON.stringify(result, null, 2);
+    renderExamSheet({ ...result, durationMinutes: data.durationMinutes }, data.subject, data.topic);
   } catch (error) {
-    output.textContent = error.message;
+    output.innerHTML = `<div class="result">${escapeHtml(error.message)}</div>`;
   }
 });
