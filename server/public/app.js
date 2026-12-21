@@ -351,14 +351,63 @@ document.getElementById("planForm").addEventListener("submit", async event => {
   }
 });
 
+let examTimer = null;
+
+async function submitExam(manual) {
+  const sheet = document.querySelector(".exam-sheet");
+  if (!sheet) return;
+  const answers = {};
+  sheet.querySelectorAll("[data-answer]").forEach(field => {
+    const index = field.dataset.answer;
+    if (field.type === "radio" && !field.checked) return;
+    const value = field.type === "radio" ? field.value : field.value;
+    answers[index] = answers[index] ? `${answers[index]} | ${value}` : value;
+  });
+  const submitButton = document.getElementById("submitExam");
+  if (submitButton) submitButton.disabled = true;
+  try {
+    const result = await api("/api/exam/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ examId: sheet.dataset.examId, answers })
+    });
+    let output = document.getElementById("examSubmission");
+    if (!output) {
+      output = document.createElement("div");
+      output.id = "examSubmission";
+      output.className = "exam-submission";
+      sheet.appendChild(output);
+    }
+    output.innerHTML = `<strong>${manual ? "Abgabe gespeichert" : "Zeit abgelaufen – Arbeit automatisch abgegeben"}</strong><p>${escapeHtml(result.feedback)}</p>${result.objectiveTotal ? `<p>Objektive Punkte: ${result.objectivePoints} / ${result.objectiveTotal}</p>` : ""}`;
+  } catch (error) {
+    const output = document.getElementById("examSubmission") || document.createElement("div");
+    output.className = "exam-submission";
+    output.textContent = error.message;
+    sheet.appendChild(output);
+  }
+}
+
 function renderExamSheet(exam, subject, topic) {
   const container = document.getElementById("examResult");
+  if (examTimer) clearInterval(examTimer);
   const sheet = document.createElement("article");
   sheet.className = `exam-sheet${settings.compact ? " compact" : ""}`;
+  sheet.dataset.examId = exam.examId || "";
 
   const title = exam.title || exam.kind || "Prüfung";
   const instructions = exam.instructions || "Bearbeite die Aufgaben vollständig. Gib nachvollziehbare Antworten an.";
   const tasks = Array.isArray(exam.tasks) ? exam.tasks : [];
+  const durationSeconds = (Number(exam.durationMinutes) || 30) * 60;
+  container.innerHTML = `
+    <div class="exam-controls">
+      <div class="exam-timer" aria-live="polite"><span>Restzeit</span><strong id="examTimer">${String(Math.floor(durationSeconds / 60)).padStart(2, "0")}:00</strong></div>
+      <div class="exam-actions">
+        <button type="button" id="printExam" class="secondary-button">Übung drucken</button>
+        <button type="button" id="submitExam" class="primary-button">Arbeit abgeben</button>
+      </div>
+    </div>
+  `;
+  container.appendChild(sheet);
   sheet.innerHTML = `
     <header class="exam-sheet-header">
       <div>
@@ -382,25 +431,26 @@ function renderExamSheet(exam, subject, topic) {
     const taskElement = document.createElement("section");
     taskElement.className = "exam-task";
     const taskType = String(task.type || "").toLowerCase();
-    let answer = '<div class="exam-answer-lines" aria-label="Antwortbereich"></div>';
     const options = Array.isArray(task.options) ? task.options : [];
+    let answer;
     if (taskType.includes("matching") && Array.isArray(task.pairs)) {
-      const pairs = task.pairs;
-      answer = `<div class="exam-matching">${pairs.map((pair, pairIndex) => {
+      answer = `<div class="exam-matching">${task.pairs.map((pair, pairIndex) => {
         const left = Array.isArray(pair) ? pair[0] : pair.left;
         const right = Array.isArray(pair) ? pair[1] : pair.right;
-        return `<div class="exam-match-row"><span>${pairIndex + 1}. ${escapeHtml(String(left ?? ""))}</span><b>____</b><span>${escapeHtml(String(right ?? ""))}</span></div>`;
+        return `<label class="exam-match-row"><span>${pairIndex + 1}. ${escapeHtml(String(left ?? ""))}</span><input data-answer="${index}" aria-label="Zuordnung für ${escapeHtml(String(left ?? ""))}"><span>${escapeHtml(String(right ?? ""))}</span></label>`;
       }).join("")}</div>`;
     } else if (taskType.includes("multiple") || taskType.includes("choice") || taskType.includes("true-false") || options.length) {
       answer = `<div class="exam-options">${options.map((option, optionIndex) =>
-        `<div class="exam-option"><i></i><span>${String.fromCharCode(65 + optionIndex)}) ${escapeHtml(String(option))}</span></div>`
+        `<label class="exam-option"><input type="radio" name="answer-${index}" value="${String.fromCharCode(65 + optionIndex)}" data-answer="${index}"><span>${String.fromCharCode(65 + optionIndex)}) ${escapeHtml(String(option))}</span></label>`
       ).join("")}</div>`;
     } else if (taskType.includes("fill") || taskType.includes("short")) {
-      answer = '<div class="exam-short-answer" aria-label="Kurzantwort"><span>Antwort:</span><b></b></div>';
+      answer = `<label class="exam-short-answer"><span>Antwort:</span><input data-answer="${index}" autocomplete="off"></label>`;
     } else if (taskType.includes("calculation")) {
-      answer = '<div class="exam-calculation" aria-label="Rechenweg"><span>Rechenweg:</span><div class="exam-answer-lines"></div><span>Ergebnis:</span><b></b></div>';
+      answer = `<label class="exam-calculation"><span>Rechenweg und Ergebnis:</span><textarea data-answer="${index}" rows="5"></textarea></label>`;
     } else if (taskType.includes("essay")) {
-      answer = '<div class="exam-answer-lines exam-answer-long" aria-label="Antwortbereich"></div>';
+      answer = `<textarea class="exam-essay" data-answer="${index}" rows="8" aria-label="Antwort"></textarea>`;
+    } else {
+      answer = `<textarea class="exam-open-answer" data-answer="${index}" rows="5" aria-label="Antwort"></textarea>`;
     }
     taskElement.innerHTML = `
       <div class="exam-task-number">${index + 1}</div>
@@ -412,7 +462,23 @@ function renderExamSheet(exam, subject, topic) {
     `;
     sheet.appendChild(taskElement);
   });
-  container.replaceChildren(sheet);
+  let remaining = durationSeconds;
+  const timer = document.getElementById("examTimer");
+  const submitButton = document.getElementById("submitExam");
+  examTimer = setInterval(() => {
+    remaining -= 1;
+    const minutes = Math.floor(Math.max(0, remaining) / 60);
+    const seconds = Math.max(0, remaining) % 60;
+    timer.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    if (remaining <= 0) {
+      clearInterval(examTimer);
+      sheet.querySelectorAll("input, textarea").forEach(field => field.disabled = true);
+      submitButton.disabled = true;
+      submitExam(false);
+    }
+  }, 1000);
+  document.getElementById("printExam").addEventListener("click", () => window.print());
+  submitButton.addEventListener("click", () => submitExam(true));
 }
 
 document.getElementById("examForm").addEventListener("submit", async event => {

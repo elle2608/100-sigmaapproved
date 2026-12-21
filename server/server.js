@@ -3,6 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
 
 dotenv.config();
 
@@ -19,6 +20,7 @@ const apiBaseUrl = (process.env.AI_API_BASE_URL || "https://api.openai.com/v1").
 const model = process.env.AI_MODEL || "gpt-4o-mini";
 const supabaseUrl = (process.env.SUPABASE_URL || "https://nxotggneplpuarorljcg.supabase.co").replace(/\/$/, "");
 const supabaseKey = (process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_e2unQMPAcaC9NNSgsQj43Q_Uh2JAHpY").trim();
+const createdExams = new Map();
 const inviteAdminSecret = process.env.INVITE_ADMIN_SECRET?.trim();
 function normalizeEmail(email) {
   return typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -239,38 +241,78 @@ app.post("/api/learning-plan", requireSupabaseAuth, (req, res) => {
 });
 
 app.post("/api/exam", requireSupabaseAuth, async (req, res) => {
-  const { subject, topic, kind = "Kurzer Wissenstest", durationMinutes = 30 } = req.body ?? {};
+  const { subject, topic, kind = "Kurzer Wissenstest", durationMinutes = 30, notes = "" } = req.body ?? {};
   if (typeof subject !== "string" || typeof topic !== "string" || !subject.trim() || !topic.trim()) {
     return res.status(400).json({ error: "Fach und Thema sind erforderlich." });
   }
+  const minutes = Number(durationMinutes) || 30;
   if (!apiKey) {
-    return res.json(createOfflineExam(subject.trim(), topic.trim(), kind, Number(durationMinutes) || 30));
+    const exam = createOfflineExam(subject.trim(), topic.trim(), kind, minutes);
+    const examId = randomUUID();
+    createdExams.set(examId, { ...exam, durationMinutes: minutes });
+    const { tasks = [], ...metadata } = exam;
+    return res.json({ examId, ...metadata, durationMinutes: minutes, tasks: tasks.map(({ answerKey, ...task }) => task) });
   }
 
-  const minutes = Number(durationMinutes) || 30;
   const prompt =
     `Erstelle eine prüfbare ${kind}-Aufgabe für Fach "${subject.trim()}", Thema "${topic.trim()}". ` +
-    `Zeitlimit ${minutes} Minuten. Passe die Aufgabenanzahl und Gesamtpunkte grob an das Zeitlimit an: ` +
+    `Zeitlimit ${minutes} Minuten. ${notes ? `Berücksichtige diese Aufzeichnungen/Stichpunkte: ${String(notes).slice(0, 1500)}.` : ""} ` +
+    `Passe die Aufgabenanzahl und Gesamtpunkte grob an das Zeitlimit an: ` +
     `kurz 15-20 Minuten 4-6 Aufgaben, mittel 30-45 Minuten 6-10 Aufgaben, länger 60+ Minuten 10-14 Aufgaben. ` +
     `Nutze abwechslungsreiche Aufgabentypen, fachlich passend: multiple-choice, true-false, short-answer, fill-in-the-blank, matching, calculation oder essay. ` +
     `Bei Mathematik/Naturwissenschaften müssen reale Rechen- oder Lösungsaufgaben enthalten sein; bei Deutsch/Sprache sollen neben Aufsatzanteilen auch Grammatik, Wortwahl, Textanalyse, Zuordnung oder Lückentexte vorkommen. ` +
+    `Passe Leistungskontrollen (kurz/eingegrenzt), Lernkontrollen (gemischt/lernorientiert) und Klassenarbeiten/Prüfungen (umfangreich/zeitlich gegliedert) an die gewählte Art an. ` +
     `Bei Prüfungsvorlagen sollen Aufgaben klar nummeriert und Punkte realistisch sein. ` +
     `Antworte ausschließlich als gültiges JSON mit den Schlüssel "title", "instructions", "durationMinutes", "tasks". ` +
-    `Jeder task enthält "prompt", "points", "type" und, je nach Typ, "options", "pairs" oder "items". ` +
+    `Jeder task enthält "prompt", "points", "type", "answerKey" und, je nach Typ, "options", "pairs" oder "items". ` +
     `multiple-choice benötigt options (4 Einträge). true-false benötigt eine Aussage und options ["Wahr","Falsch"]. matching benötigt pairs als Array aus [links, rechts]. ` +
-    `Gib keine Lösungen oder Musterantworten an die Schüler aus.`;
+    `answerKey enthält die richtige Lösung bzw. Leitpunkte. Gib answerKey nicht in der sichtbaren Aufgabenansicht aus.`;
   try {
     const reply = await callCompatibleApi([
       { role: "system", content: "Du erzeugst strukturierte Schulprüfungen als gültiges JSON." },
       { role: "user", content: prompt }
     ]);
     const parsed = JSON.parse(reply.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim());
-    res.json(parsed);
+    const examId = randomUUID();
+    createdExams.set(examId, { ...parsed, durationMinutes: minutes });
+    const { tasks = [], ...metadata } = parsed;
+    res.json({ examId, ...metadata, durationMinutes: minutes, tasks: tasks.map(({ answerKey, ...task }) => task) });
   } catch (error) {
     res.status(error.statusCode || (error instanceof SyntaxError ? 502 : 500)).json({
       error: error instanceof SyntaxError ? "Der KI-Anbieter lieferte kein gültiges Prüfungs-JSON." : error.message
     });
   }
+});
+
+app.post("/api/exam/submit", requireSupabaseAuth, (req, res) => {
+  const { examId, answers = {} } = req.body ?? {};
+  const exam = createdExams.get(examId);
+  if (!exam) return res.status(404).json({ error: "Prüfung nicht gefunden oder Server neu gestartet." });
+  const tasks = Array.isArray(exam.tasks) ? exam.tasks : [];
+  const results = tasks.map((task, index) => {
+    const answer = String(answers[index] ?? "").trim();
+    const type = String(task.type || "").toLowerCase();
+    const key = task.answerKey;
+    let correct = null;
+    if (type.includes("multiple") || type.includes("choice") || type.includes("true-false")) {
+      const expected = typeof key === "string" ? key : key?.answer;
+      correct = Boolean(expected) && answer.toLowerCase() === String(expected).trim().toLowerCase();
+    } else if (typeof key === "string" && key.trim()) {
+      correct = answer.toLowerCase().includes(key.trim().toLowerCase());
+    }
+    return { index: index + 1, answer, correct, points: Number(task.points) || 0 };
+  });
+  const objectivePoints = results.filter(result => result.correct === true).reduce((sum, result) => sum + result.points, 0);
+  const objectiveTotal = results.filter(result => result.correct !== null).reduce((sum, result) => sum + result.points, 0);
+  res.json({
+    submitted: true,
+    objectivePoints,
+    objectiveTotal,
+    results,
+    feedback: objectiveTotal
+      ? "Objektive Aufgaben wurden ausgewertet. Offene Aufgaben benötigen eine fachliche Prüfung."
+      : "Offene Aufgaben wurden abgegeben und benötigen eine fachliche Prüfung."
+  });
 });
 
 app.get("*", (_req, res) => res.sendFile(path.join(publicDir, "index.html")));

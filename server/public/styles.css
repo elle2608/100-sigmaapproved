@@ -361,6 +361,19 @@ button { cursor: pointer; }
   font-size: 13px;
 }
 
+.panel textarea {
+  width: 100%;
+  min-height: 78px;
+  resize: vertical;
+  border: 1px solid #2b2b2b;
+  border-radius: 8px;
+  outline: none;
+  background: #151515;
+  color: #eee;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
 .panel input:focus, .panel select:focus { border-color: #555; }
 .primary-button { justify-self: start; height: 40px; border: 0; border-radius: 8px; background: #ededed; color: #111; padding: 0 16px; font-size: 12px; font-weight: 620; }
 
@@ -381,6 +394,14 @@ button { cursor: pointer; }
 .toggle-row input { width: 16px; height: 16px; accent-color: #ddd; }
 
 .exam-sheet-container { margin-top: 22px; }
+.exam-controls { width: min(760px, 100%); margin: 0 auto 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.exam-timer { display: grid; gap: 2px; color: #777; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; }
+.exam-timer strong { color: #eee; font-size: 22px; letter-spacing: .04em; }
+.exam-actions { display: flex; gap: 8px; }
+.secondary-button { height: 40px; border: 1px solid #303030; border-radius: 8px; background: #151515; color: #ddd; padding: 0 14px; font-size: 12px; }
+.exam-submission { border-top: 1px solid #bbb; margin-top: 20px; padding-top: 16px; }
+.exam-submission strong { display: block; }
+.exam-submission p { margin: 5px 0; }
 .exam-sheet { margin: 0 auto; width: min(760px, 100%); border: 1px solid #d7d7d7; background: #fff; color: #111; padding: 42px 48px; box-shadow: 0 20px 60px rgba(0,0,0,.38); }
 .exam-sheet.compact { padding: 28px 34px; }
 .exam-sheet-header { display: grid; grid-template-columns: 1fr 150px; gap: 24px; padding-bottom: 18px; border-bottom: 2px solid #111; }
@@ -437,4 +458,16 @@ body.theme-light .composer textarea { color: #111; }
   .exam-sheet { padding: 26px 20px; }
   .exam-sheet-header { grid-template-columns: 1fr; }
   .exam-task { grid-template-columns: 26px 1fr 42px; }
+}
+
+@media print {
+  body, .main { background: #fff !important; }
+  .sidebar, .topbar, .page-heading, #examForm, .exam-controls { display: none !important; }
+  .app-shell { display: block; height: auto; }
+  .tool-view { display: block !important; height: auto; }
+  .tool-content { width: 100%; padding: 0; overflow: visible; }
+  .exam-sheet-container { margin: 0; }
+  .exam-sheet { width: 100%; max-width: none; box-shadow: none; border: 0; padding: 20px; }
+  .exam-submission { display: none; }
+  input, textarea { color: #111; }
 }
