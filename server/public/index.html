@@ -3,52 +3,136 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>100% Sigma Approved</title>
+  <meta name="theme-color" content="#090909">
+  <title>Sigma AI</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <div class="app-shell">
-    <aside>
-      <h1>100%<br>Sigma Approved</h1>
-      <nav>
-        <button class="nav-button active" data-view="chat">Sigma AI</button>
-        <button class="nav-button" data-view="plan">Lernplan</button>
-        <button class="nav-button" data-view="exam">Prüfungen</button>
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Sigma AI Startseite">
+        <span class="brand-mark">S</span>
+        <span>Sigma AI</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Hauptnavigation">
+        <button class="nav-button active" data-view="chat">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2 1.2-4A7.5 7.5 0 1 1 20 11.5Z"/></svg>
+          </span>
+          Neue Unterhaltung
+        </button>
+        <button class="nav-button" data-view="plan">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 3v18M5 6h14l-2 3 2 3H5M5 18h14"/></svg>
+          </span>
+          Lernplan
+        </button>
+        <button class="nav-button" data-view="exam">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>
+          </span>
+          Prüfungen
+        </button>
       </nav>
-      <div id="aiStatus" class="status">KI-Status wird geprüft…</div>
-      <div class="status">Offline-Hilfsfunktionen sind verfügbar.</div>
+
+      <div class="sidebar-bottom">
+        <div class="status-wrap">
+          <span class="status-dot" id="statusDot"></span>
+          <div>
+            <strong id="aiStatus">KI-Status wird geprüft…</strong>
+            <span>Persönlicher Lernassistent</span>
+          </div>
+        </div>
+        <div class="profile">
+          <div class="avatar">E</div>
+          <div>
+            <strong>Mein Workspace</strong>
+            <span>Privater Account</span>
+          </div>
+          <button class="icon-button" aria-label="Menü">•••</button>
+        </div>
+      </div>
     </aside>
-    <main>
+
+    <main class="main">
       <section id="chat" class="view active">
-        <header><p>Persönlicher Lernassistent</p><h2>Sigma AI</h2></header>
-        <div id="messages" class="messages"></div>
-        <form id="chatForm" class="composer">
-          <input id="chatInput" aria-label="Nachricht" placeholder="Frage Sigma AI …" required>
-          <button>Senden</button>
-        </form>
+        <header class="topbar">
+          <button class="mobile-menu" aria-label="Menü">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="topbar-title">
+            <strong>Sigma AI</strong>
+            <span>Learning assistant</span>
+          </div>
+          <button class="icon-button more-button" aria-label="Weitere Optionen">•••</button>
+        </header>
+
+        <div class="chat-stage">
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <div class="composer-wrap">
+            <form id="chatForm" class="composer">
+              <textarea id="chatInput" aria-label="Nachricht" rows="1" placeholder="Frage Sigma AI etwas…" required></textarea>
+              <button class="send-button" type="submit" aria-label="Nachricht senden">
+                <svg viewBox="0 0 24 24"><path d="m5 12 14-7-4 14-3-6-7-1Z"/></svg>
+              </button>
+            </form>
+            <p>Sigma AI kann Fehler machen. Prüfe wichtige Informationen.</p>
+          </div>
+        </div>
       </section>
 
-      <section id="plan" class="view">
-        <header><p>Automatisches Lernen</p><h2>Mein Lernplan</h2></header>
-        <form id="planForm" class="panel">
-          <label>Lernziel<input name="goal" required placeholder="Französische Revolution"></label>
-          <label>Tage bis zur Prüfung<input name="deadlineDays" type="number" min="1" max="365" value="14" required></label>
-          <label>Minuten pro Tag<input name="minutesPerDay" type="number" min="10" max="300" value="45" required></label>
-          <button>Plan erstellen</button>
-        </form>
-        <div id="planResult" class="cards"></div>
+      <section id="plan" class="view tool-view">
+        <header class="topbar">
+          <div class="topbar-title">
+            <strong>Lernplan</strong>
+            <span>Learning assistant</span>
+          </div>
+        </header>
+        <div class="tool-content">
+          <div class="page-heading">
+            <span class="eyebrow">PLANEN</span>
+            <h1>Dein persönlicher Lernplan</h1>
+            <p>Erstelle einen strukturierten Plan für dein nächstes Ziel.</p>
+          </div>
+          <form id="planForm" class="panel">
+            <label>Lernziel<input name="goal" required placeholder="z. B. Französische Revolution"></label>
+            <div class="field-row">
+              <label>Tage bis zur Prüfung<input name="deadlineDays" type="number" min="1" max="365" value="14" required></label>
+              <label>Minuten pro Tag<input name="minutesPerDay" type="number" min="10" max="300" value="45" required></label>
+            </div>
+            <button class="primary-button">Plan erstellen</button>
+          </form>
+          <div id="planResult" class="cards"></div>
+        </div>
       </section>
 
-      <section id="exam" class="view">
-        <header><p>Prüfungsassistent</p><h2>Prüfungen</h2></header>
-        <form id="examForm" class="panel">
-          <label>Fach<input name="subject" required placeholder="Geschichte"></label>
-          <label>Thema<input name="topic" required placeholder="Französische Revolution"></label>
-          <label>Art<select name="kind"><option>Kurzer Wissenstest</option><option>Lernkontrolle</option><option>Klassenarbeit</option></select></label>
-          <label>Minuten<input name="durationMinutes" type="number" min="5" max="240" value="30" required></label>
-          <button>Mit KI erstellen</button>
-        </form>
-        <pre id="examResult" class="result"></pre>
+      <section id="exam" class="view tool-view">
+        <header class="topbar">
+          <div class="topbar-title">
+            <strong>Prüfungen</strong>
+            <span>Learning assistant</span>
+          </div>
+        </header>
+        <div class="tool-content">
+          <div class="page-heading">
+            <span class="eyebrow">TESTEN</span>
+            <h1>Prüfung erstellen</h1>
+            <p>Wähle Fach und Thema und lasse ein Aufgabenformat erstellen.</p>
+          </div>
+          <form id="examForm" class="panel">
+            <div class="field-row">
+              <label>Fach<input name="subject" required placeholder="Geschichte"></label>
+              <label>Thema<input name="topic" required placeholder="Französische Revolution"></label>
+            </div>
+            <div class="field-row">
+              <label>Art<select name="kind"><option>Kurzer Wissenstest</option><option>Lernkontrolle</option><option>Klassenarbeit</option></select></label>
+              <label>Minuten<input name="durationMinutes" type="number" min="5" max="240" value="30" required></label>
+            </div>
+            <button class="primary-button">Mit KI erstellen</button>
+          </form>
+          <pre id="examResult" class="result"></pre>
+        </div>
       </section>
     </main>
   </div>

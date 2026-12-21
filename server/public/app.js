@@ -8,8 +8,12 @@ document.querySelectorAll(".nav-button").forEach(button => {
     document.querySelectorAll(".view").forEach(item => item.classList.remove("active"));
     button.classList.add("active");
     document.getElementById(button.dataset.view).classList.add("active");
+    document.querySelector(".sidebar").classList.remove("open");
   });
 });
+
+const sidebar = document.querySelector(".sidebar");
+document.querySelector(".mobile-menu")?.addEventListener("click", () => sidebar.classList.toggle("open"));
 
 async function api(path, options) {
   const response = await fetch(path, options);
@@ -19,9 +23,11 @@ async function api(path, options) {
 }
 
 fetch("/health").then(r => r.json()).then(status => {
-  document.getElementById("aiStatus").textContent = status.aiConfigured
-    ? "Externe KI konfiguriert"
-    : "Offline-Modus (externe KI nicht konfiguriert)";
+  const label = status.aiConfigured
+    ? "KI verbunden"
+    : "Offline-Modus";
+  document.getElementById("aiStatus").textContent = label;
+  document.getElementById("statusDot").classList.toggle("online", status.aiConfigured);
 }).catch(() => {
   document.getElementById("aiStatus").textContent = "Server nicht erreichbar";
 });
@@ -40,11 +46,11 @@ document.getElementById("chatForm").addEventListener("submit", async event => {
   const message = input.value.trim();
   if (!message) return;
   input.value = "";
+  input.style.height = "auto";
   addMessage(message, true);
   history.push({ role: "user", content: message });
   const button = event.currentTarget.querySelector("button");
   button.disabled = true;
-  button.textContent = "Denke…";
   try {
     const result = await api("/api/chat", {
       method: "POST",
@@ -57,7 +63,18 @@ document.getElementById("chatForm").addEventListener("submit", async event => {
     addMessage(error.message, false);
   } finally {
     button.disabled = false;
-    button.textContent = "Senden";
+  }
+});
+
+const chatInput = document.getElementById("chatInput");
+chatInput.addEventListener("input", () => {
+  chatInput.style.height = "auto";
+  chatInput.style.height = `${Math.min(chatInput.scrollHeight, 180)}px`;
+});
+chatInput.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    document.getElementById("chatForm").requestSubmit();
   }
 });
 
