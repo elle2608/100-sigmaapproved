@@ -281,11 +281,18 @@ async function loadRewards() {
 async function awardActivity(activity, idempotencyKey) {
   if (!session?.access_token || settings.gamification === false) return;
   try {
-    await api("/api/rewards/activity", {
+    const result = await api("/api/rewards/activity", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ activity, idempotencyKey })
     });
+    if (result.reward?.awarded > 0) {
+      const rewardsView = document.getElementById("rewards");
+      if (rewardsView) {
+        rewardsView.classList.add("reward-award-pulse");
+        setTimeout(() => rewardsView.classList.remove("reward-award-pulse"), 900);
+      }
+    }
     await loadRewards();
   } catch {
     // Reward failures must not block the underlying learning action.
@@ -551,7 +558,7 @@ async function submitExam(manual) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ examId: sheet.dataset.examId, answers })
     });
-    awardActivity("exam_completed", `exam:${sheet.dataset.examId}`);
+    await awardActivity("exam_completed", `exam:${sheet.dataset.examId}`);
     let output = document.getElementById("examSubmission");
     if (!output) {
       output = document.createElement("div");
