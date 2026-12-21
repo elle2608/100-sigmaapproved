@@ -45,3 +45,22 @@ Für die Android-App:
 ## Datenschutz / Berechtigungen
 Kamera, Mikrofon, Dateien und Benachrichtigungen werden erst eingebaut, wenn Android-Berechtigungen
 durch dich ausdrücklich erteilt werden. Cloud-Synchronisierung ist noch nicht aktiv.
+
+## Einladungen und installierbare PWA
+
+Die Website kann als installierbare PWA geöffnet werden. Temporäre Einladungscodes laufen nach
+30 Minuten ab und werden über einen geschützten Server-Endpunkt erzeugt:
+
+```text
+POST /api/invites
+Authorization: Bearer <INVITE_ADMIN_SECRET>
+Content-Type: application/json
+
+{"email":"freund@example.de"}
+```
+
+Für Render müssen `SUPABASE_URL`, `SUPABASE_ANON_KEY` und `INVITE_ADMIN_SECRET` gesetzt sein.
+Der Einladungs-Code wird dem Freund gezeigt und gilt nur für die angegebene E-Mail-Adresse.
+Temporäre Codes und eingelöste E-Mails werden für den laufenden Server-Prozess verwaltet;
+für einen dauerhaft zuverlässigen Betrieb sollte die Einladungsliste später in Supabase oder
+einer kleinen Datenbank persistiert werden.

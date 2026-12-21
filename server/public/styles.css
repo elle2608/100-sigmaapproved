@@ -14,6 +14,42 @@ body {
   background: #090909;
 }
 
+.hidden { display: none !important; }
+
+.auth-gate {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255,255,255,.045), transparent 32%),
+    #090909;
+}
+
+.auth-gate.hidden { display: none; }
+
+.auth-card {
+  width: min(390px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 28px;
+  border: 1px solid #292929;
+  border-radius: 16px;
+  background: #111;
+  box-shadow: 0 30px 90px rgba(0,0,0,.65);
+}
+
+.auth-brand { padding: 0; margin-bottom: 10px; }
+.auth-card h1 { margin: 0; font-size: 27px; font-weight: 560; }
+.auth-card > p:not(.auth-error) { margin: -8px 0 8px; color: #777; font-size: 12px; }
+.auth-card label { display: grid; gap: 7px; color: #aaa; font-size: 11px; }
+.auth-card input { height: 43px; border: 1px solid #303030; border-radius: 8px; background: #171717; color: #fff; padding: 0 12px; outline: none; }
+.auth-card input:focus { border-color: #666; }
+.auth-error { min-height: 16px; margin: 0; color: #ff9696; font-size: 11px; }
+.text-button { border: 0; background: transparent; color: #aaa; font-size: 11px; }
+
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 

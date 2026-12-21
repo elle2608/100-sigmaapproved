@@ -4,10 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090909">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.svg">
   <title>Sigma AI</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <div id="authGate" class="auth-gate">
+    <form id="authForm" class="auth-card">
+      <div class="brand auth-brand"><span class="brand-mark">S</span><span>Sigma AI</span></div>
+      <h1 id="authTitle">Anmelden</h1>
+      <p id="authDescription">Melde dich mit deinem privaten Account an.</p>
+      <label>E-Mail<input id="authEmail" type="email" autocomplete="email" required></label>
+      <label>Passwort<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required></label>
+      <label id="inviteField" class="hidden">Einladungscode<input id="inviteCode" autocomplete="off"></label>
+      <p id="authError" class="auth-error" role="alert"></p>
+      <button id="authSubmit" class="primary-button" type="submit">Anmelden</button>
+      <button id="authMode" class="text-button" type="button">Noch keinen Account? Einladung einlösen</button>
+    </form>
+  </div>
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="Sigma AI Startseite">

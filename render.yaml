@@ -9,9 +9,16 @@ services:
     healthCheckPath: /health
     envVars:
       - key: AI_API_KEY
-        sync: false
+        sync: true
+  
       - key: AI_API_BASE_URL
         value: https://api.groq.com/openai/v1
       - key: AI_MODEL
         value: openai/gpt-oss-20b
+      - key: SUPABASE_URL
+        value: https://nxotggneplpuarorljcg.supabase.co
+      - key: SUPABASE_ANON_KEY
+        value: sb_publishable_e2unQMPAcaC9NNSgsQj43Q_Uh2JAHpY
+      - key: INVITE_ADMIN_SECRET
+        sync: false
 

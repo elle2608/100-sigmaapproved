@@ -1,4 +1,86 @@
 const history = [];
+let session = null;
+let authMode = "login";
+
+const authGate = document.getElementById("authGate");
+const authForm = document.getElementById("authForm");
+const authTitle = document.getElementById("authTitle");
+const authDescription = document.getElementById("authDescription");
+const authSubmit = document.getElementById("authSubmit");
+const authModeButton = document.getElementById("authMode");
+const inviteField = document.getElementById("inviteField");
+const authError = document.getElementById("authError");
+
+function showAuth(mode) {
+  authMode = mode;
+  const signup = mode === "signup";
+  authTitle.textContent = signup ? "Einladung einlösen" : "Anmelden";
+  authDescription.textContent = signup
+    ? "Registriere dich mit einem noch gültigen 30-Minuten-Code."
+    : "Melde dich mit deinem privaten Account an.";
+  authSubmit.textContent = signup ? "Registrieren" : "Anmelden";
+  authModeButton.textContent = signup
+    ? "Ich habe bereits einen Account"
+    : "Noch keinen Account? Einladung einlösen";
+  inviteField.classList.toggle("hidden", !signup);
+  document.getElementById("authPassword").autocomplete = signup ? "new-password" : "current-password";
+  authError.textContent = "";
+}
+
+authModeButton.addEventListener("click", () => showAuth(authMode === "login" ? "signup" : "login"));
+
+async function authRequest(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const result = await response.json().catch(() => ({ error: "Ungültige Serverantwort." }));
+  if (!response.ok) throw new Error(result.error || `Fehler ${response.status}`);
+  return result;
+}
+
+authForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  authError.textContent = "";
+  authSubmit.disabled = true;
+  try {
+    const body = {
+      email: document.getElementById("authEmail").value.trim(),
+      password: document.getElementById("authPassword").value,
+      inviteCode: document.getElementById("inviteCode").value.trim()
+    };
+    const result = authMode === "signup"
+      ? await authRequest("/api/auth/signup", body)
+      : await authRequest("/api/auth/login", body);
+    if (result.confirmationRequired) {
+      throw new Error("Bitte bestätige zuerst deine E-Mail-Adresse. Danach kannst du dich anmelden.");
+    }
+    session = result.session || result;
+    if (!session?.access_token) throw new Error("Anmeldung wurde nicht abgeschlossen.");
+    localStorage.setItem("sigmaSession", JSON.stringify(session));
+    authGate.classList.add("hidden");
+  } catch (error) {
+    authError.textContent = error.message;
+  } finally {
+    authSubmit.disabled = false;
+  }
+});
+
+try {
+  session = JSON.parse(localStorage.getItem("sigmaSession"));
+} catch {
+  session = null;
+}
+if (session?.access_token) {
+  authGate.classList.add("hidden");
+} else {
+  showAuth("login");
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
 
 addMessage("Hey! Ich bin Sigma AI. Woran möchtest du heute arbeiten?", false);
 
@@ -16,7 +98,9 @@ const sidebar = document.querySelector(".sidebar");
 document.querySelector(".mobile-menu")?.addEventListener("click", () => sidebar.classList.toggle("open"));
 
 async function api(path, options) {
-  const response = await fetch(path, options);
+  const headers = new Headers(options?.headers || {});
+  if (session?.access_token) headers.set("Authorization", `Bearer ${session.access_token}`);
+  const response = await fetch(path, { ...options, headers });
   const body = await response.json().catch(() => ({ error: "Ungültige Serverantwort." }));
   if (!response.ok) throw new Error(body.error || `Fehler ${response.status}`);
   return body;

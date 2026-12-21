@@ -3,6 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { randomBytes } from "node:crypto";
 
 dotenv.config();
 
@@ -17,6 +18,120 @@ app.use(express.static(publicDir));
 const apiKey = process.env.AI_API_KEY?.trim();
 const apiBaseUrl = (process.env.AI_API_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
 const model = process.env.AI_MODEL || "gpt-4o-mini";
+const supabaseUrl = (process.env.SUPABASE_URL || "https://nxotggneplpuarorljcg.supabase.co").replace(/\/$/, "");
+const supabaseKey = (process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_e2unQMPAcaC9NNSgsQj43Q_Uh2JAHpY").trim();
+const inviteAdminSecret = process.env.INVITE_ADMIN_SECRET?.trim();
+const inviteCodes = new Map();
+const invitedEmails = new Set(
+  (process.env.INVITE_EMAILS || "").split(",").map(email => email.trim().toLowerCase()).filter(Boolean)
+);
+
+function normalizeEmail(email) {
+  return typeof email === "string" ? email.trim().toLowerCase() : "";
+}
+
+function createInviteCode(email) {
+  let code;
+  do {
+    code = randomBytes(5).toString("hex").toUpperCase();
+  } while (inviteCodes.has(code));
+  inviteCodes.set(code, { email: normalizeEmail(email), expiresAt: Date.now() + 30 * 60 * 1000 });
+  return code;
+}
+
+function supabaseHeaders(accessToken) {
+  return {
+    apikey: supabaseKey,
+    Authorization: `Bearer ${accessToken || supabaseKey}`,
+    "Content-Type": "application/json"
+  };
+}
+
+async function requireSupabaseAuth(req, res, next) {
+  const authorization = req.get("authorization") || "";
+  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  if (!accessToken) {
+    res.status(401).json({ error: "Bitte anmelden." });
+    return;
+  }
+  try {
+    const response = await fetch(`${supabaseUrl}/auth/v1/user`, { headers: supabaseHeaders(accessToken) });
+    const user = await response.json();
+    if (!response.ok || !user?.email) {
+      res.status(401).json({ error: "Anmeldung ungültig oder abgelaufen." });
+      return;
+    }
+    const email = normalizeEmail(user.email);
+    if (!invitedEmails.has(email)) {
+      res.status(403).json({ error: "Diese E-Mail-Adresse ist nicht eingeladen." });
+      return;
+    }
+    req.authUser = user;
+    next();
+  } catch {
+    res.status(502).json({ error: "Anmeldung konnte nicht geprüft werden." });
+  }
+}
+
+app.post("/api/invites", (req, res) => {
+  const secret = req.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
+  if (!inviteAdminSecret || secret !== inviteAdminSecret) {
+    return res.status(401).json({ error: "Nicht autorisiert." });
+  }
+  const email = normalizeEmail(req.body?.email);
+  if (!email) return res.status(400).json({ error: "E-Mail-Adresse erforderlich." });
+  invitedEmails.add(email);
+  const code = createInviteCode(email);
+  res.json({ code, expiresInMinutes: 30, email });
+});
+
+app.post("/api/auth/signup", async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  const password = req.body?.password;
+  const code = typeof req.body?.inviteCode === "string" ? req.body.inviteCode.trim().toUpperCase() : "";
+  const invite = inviteCodes.get(code);
+  if (!invite || invite.expiresAt < Date.now()) {
+    inviteCodes.delete(code);
+    return res.status(403).json({ error: "Einladungscode ungültig oder abgelaufen." });
+  }
+  if (invite.email !== email) return res.status(403).json({ error: "Der Code gehört zu einer anderen E-Mail-Adresse." });
+  if (typeof password !== "string" || password.length < 8) {
+    return res.status(400).json({ error: "Das Passwort muss mindestens 8 Zeichen haben." });
+  }
+  try {
+    const response = await fetch(`${supabaseUrl}/auth/v1/signup`, {
+      method: "POST",
+      headers: supabaseHeaders(),
+      body: JSON.stringify({ email, password })
+    });
+    const data = await response.json();
+    if (!response.ok) return res.status(response.status).json({ error: data.msg || data.error_description || data.message || "Registrierung fehlgeschlagen." });
+    inviteCodes.delete(code);
+    invitedEmails.add(email);
+    res.json({ session: data.session, confirmationRequired: !data.session });
+  } catch {
+    res.status(502).json({ error: "Supabase ist momentan nicht erreichbar." });
+  }
+});
+
+app.post("/api/auth/login", async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  const password = req.body?.password;
+  if (!email || typeof password !== "string") return res.status(400).json({ error: "E-Mail und Passwort erforderlich." });
+  if (!invitedEmails.has(email)) return res.status(403).json({ error: "Diese E-Mail-Adresse ist nicht eingeladen." });
+  try {
+    const response = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: supabaseHeaders(),
+      body: JSON.stringify({ email, password })
+    });
+    const data = await response.json();
+    if (!response.ok) return res.status(response.status).json({ error: data.error_description || data.msg || "Anmeldung fehlgeschlagen." });
+    res.json({ session: data });
+  } catch {
+    res.status(502).json({ error: "Supabase ist momentan nicht erreichbar." });
+  }
+});
 
 app.get("/health", (_req, res) => {
   res.json({ ok: true, app: "Sigma AI Server", aiConfigured: Boolean(apiKey), offlineMode: true });
@@ -96,7 +211,7 @@ async function callCompatibleApi(messages) {
   return reply;
 }
 
-app.post("/api/chat", async (req, res) => {
+app.post("/api/chat", requireSupabaseAuth, async (req, res) => {
   const { message, subject, topic, history = [] } = req.body ?? {};
   if (typeof message !== "string" || !message.trim()) {
     return res.status(400).json({ error: "Bitte eine Nachricht senden." });
@@ -129,7 +244,7 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-app.post("/api/learning-plan", (req, res) => {
+app.post("/api/learning-plan", requireSupabaseAuth, (req, res) => {
   const { goal, deadlineDays, minutesPerDay = 45 } = req.body ?? {};
   if (typeof goal !== "string" || !goal.trim()) {
     return res.status(400).json({ error: "Bitte ein Lernziel angeben." });
@@ -159,7 +274,7 @@ app.post("/api/learning-plan", (req, res) => {
   res.json({ goal: goal.trim(), deadlineDays: days, sessions });
 });
 
-app.post("/api/exam", async (req, res) => {
+app.post("/api/exam", requireSupabaseAuth, async (req, res) => {
   const { subject, topic, kind = "Kurzer Wissenstest", durationMinutes = 30 } = req.body ?? {};
   if (typeof subject !== "string" || typeof topic !== "string" || !subject.trim() || !topic.trim()) {
     return res.status(400).json({ error: "Fach und Thema sind erforderlich." });
