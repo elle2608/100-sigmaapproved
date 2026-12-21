@@ -55,6 +55,12 @@
           </span>
           Sigma Rewards
         </button>
+        <button class="nav-button" data-view="cards">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg>
+          </span>
+          Lernkarten
+        </button>
         <button class="nav-button" data-view="settings">
           <span class="nav-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
@@ -240,6 +246,50 @@
                 <div><strong>Wiederholungsmeister</strong><span>Schwierige Themen meistern</span></div>
               </div>
             </section>
+          </div>
+        </div>
+      </section>
+
+      <section id="cards" class="view tool-view">
+        <header class="topbar">
+          <div class="topbar-title">
+            <strong>Lernkarten</strong>
+            <span>Erstellen und wiederholen</span>
+          </div>
+        </header>
+        <div class="tool-content">
+          <div class="page-heading">
+            <span class="eyebrow">ÜBEN</span>
+            <h1>Lernkarten</h1>
+            <p>Erstelle Karten, drehe sie um und wiederhole deinen Stapel.</p>
+          </div>
+          <div class="flashcard-layout">
+            <form id="cardForm" class="panel flashcard-form">
+              <label>Stapelname<input id="cardDeckName" value="Mein Stapel" required></label>
+              <label>Vorderseite<textarea id="cardFront" rows="3" required placeholder="Frage oder Begriff"></textarea></label>
+              <label>Rückseite<textarea id="cardBack" rows="3" required placeholder="Antwort oder Erklärung"></textarea></label>
+              <button class="primary-button" type="submit">Karte hinzufügen</button>
+            </form>
+            <div class="flashcard-list-wrap">
+              <div class="flashcard-list-header">
+                <strong id="cardDeckTitle">Mein Stapel</strong>
+                <span id="cardCount">0 Karten</span>
+              </div>
+              <div id="cardList" class="flashcard-list"></div>
+              <button id="startCardStudy" type="button" class="secondary-button" disabled>Lernmodus starten</button>
+            </div>
+          </div>
+          <div id="cardStudy" class="card-study" hidden>
+            <button id="closeCardStudy" type="button" class="icon-button" aria-label="Lernmodus schließen">×</button>
+            <div id="studyCard" class="study-card" role="button" tabindex="0">
+              <span id="studyCardSide">Vorderseite</span>
+              <strong id="studyCardText"></strong>
+            </div>
+            <div class="study-actions">
+              <button id="cardAgain" type="button" class="secondary-button">Noch üben</button>
+              <button id="cardKnown" type="button" class="primary-button">Gewusst</button>
+            </div>
+            <div id="studyProgress" class="study-progress"></div>
           </div>
         </div>
       </section>

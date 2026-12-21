@@ -302,6 +302,87 @@ async function awardActivity(activity, idempotencyKey) {
 loadServerPreferences();
 loadRewards();
 
+const flashcards = JSON.parse(localStorage.getItem("sigmaFlashcards") || "[]");
+let studyIndex = 0;
+let studyRevealed = false;
+
+function saveFlashcards() {
+  localStorage.setItem("sigmaFlashcards", JSON.stringify(flashcards));
+  renderFlashcards();
+}
+
+function renderFlashcards() {
+  document.getElementById("cardDeckTitle").textContent =
+    document.getElementById("cardDeckName").value.trim() || "Mein Stapel";
+  document.getElementById("cardCount").textContent =
+    `${flashcards.length} Karte${flashcards.length === 1 ? "" : "n"}`;
+  document.getElementById("startCardStudy").disabled = flashcards.length === 0;
+  document.getElementById("cardList").innerHTML = flashcards.length
+    ? flashcards.map((card, index) => `
+      <div class="flashcard-item">
+        <strong>${escapeHtml(card.front)}</strong>
+        <button type="button" data-delete-card="${index}" aria-label="Karte löschen">×</button>
+        <span>${escapeHtml(card.back)}</span>
+      </div>
+    `).join("")
+    : '<span class="settings-save-status">Noch keine Karten.</span>';
+  document.querySelectorAll("[data-delete-card]").forEach(button => {
+    button.addEventListener("click", () => {
+      flashcards.splice(Number(button.dataset.deleteCard), 1);
+      saveFlashcards();
+    });
+  });
+}
+
+document.getElementById("cardDeckName").addEventListener("input", renderFlashcards);
+document.getElementById("cardForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const front = document.getElementById("cardFront").value.trim();
+  const back = document.getElementById("cardBack").value.trim();
+  if (!front || !back) return;
+  flashcards.push({ front, back });
+  document.getElementById("cardFront").value = "";
+  document.getElementById("cardBack").value = "";
+  saveFlashcards();
+});
+
+function showStudyCard() {
+  if (!flashcards.length) return;
+  studyRevealed = false;
+  document.getElementById("studyCardSide").textContent = "Vorderseite";
+  document.getElementById("studyCardText").textContent = flashcards[studyIndex].front;
+  document.getElementById("studyProgress").textContent = `Karte ${studyIndex + 1} von ${flashcards.length}`;
+}
+
+document.getElementById("startCardStudy").addEventListener("click", () => {
+  if (!flashcards.length) return;
+  studyIndex = 0;
+  document.getElementById("cardStudy").hidden = false;
+  showStudyCard();
+});
+document.getElementById("closeCardStudy").addEventListener("click", () => {
+  document.getElementById("cardStudy").hidden = true;
+});
+document.getElementById("studyCard").addEventListener("click", () => {
+  if (!flashcards.length) return;
+  studyRevealed = !studyRevealed;
+  document.getElementById("studyCardSide").textContent = studyRevealed ? "Rückseite" : "Vorderseite";
+  document.getElementById("studyCardText").textContent = studyRevealed ? flashcards[studyIndex].back : flashcards[studyIndex].front;
+});
+document.getElementById("cardAgain").addEventListener("click", () => {
+  if (!flashcards.length) return;
+  studyIndex = (studyIndex + 1) % flashcards.length;
+  showStudyCard();
+});
+document.getElementById("cardKnown").addEventListener("click", () => {
+  if (!flashcards.length) return;
+  flashcards.push(flashcards.splice(studyIndex, 1)[0]);
+  studyIndex = studyIndex % flashcards.length;
+  saveFlashcards();
+  showStudyCard();
+});
+renderFlashcards();
+
 addMessage("Hey! Ich bin Sigma AI. Woran möchtest du heute arbeiten?", false);
 
 document.querySelectorAll(".nav-button").forEach(button => {

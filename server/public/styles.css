@@ -420,6 +420,23 @@ button { cursor: pointer; }
 .achievement-grid strong { font-size:12px; }
 .achievement-grid span { color:#777; font-size:11px; }
 .settings-save-status { min-height:16px; color:#aaa; font-size:11px; }
+.flashcard-layout { display:grid; grid-template-columns: minmax(280px, 380px) 1fr; gap:18px; }
+.flashcard-form textarea { width:100%; resize:vertical; border:1px solid #303030; border-radius:8px; background:#151515; color:#eee; padding:10px 12px; }
+.flashcard-list-wrap { display:grid; align-content:start; gap:12px; }
+.flashcard-list-header { display:flex; justify-content:space-between; color:#aaa; font-size:12px; }
+.flashcard-list { display:grid; gap:8px; max-height:380px; overflow:auto; }
+.flashcard-item { display:grid; grid-template-columns:1fr auto; gap:10px; border:1px solid #292929; border-radius:10px; background:#101010; padding:12px; }
+.flashcard-item strong { color:#ddd; font-size:13px; }
+.flashcard-item span { grid-column:1/-1; color:#777; font-size:12px; }
+.flashcard-item button { border:0; background:transparent; color:#777; }
+.card-study { position:fixed; z-index:40; inset:58px 0 0 248px; display:grid; place-items:center; align-content:center; gap:18px; background:rgba(9,9,9,.96); }
+.card-study[hidden] { display:none; }
+.card-study > .icon-button { position:absolute; right:24px; top:20px; font-size:24px; letter-spacing:0; }
+.study-card { width:min(560px,calc(100% - 40px)); min-height:280px; display:grid; place-items:center; gap:14px; border:1px solid #333; border-radius:18px; background:#151515; padding:32px; text-align:center; cursor:pointer; box-shadow:0 30px 80px rgba(0,0,0,.5); }
+.study-card span { color:#777; font-size:11px; text-transform:uppercase; letter-spacing:.14em; }
+.study-card strong { max-width:100%; font-size:24px; overflow-wrap:anywhere; }
+.study-actions { display:flex; gap:8px; }
+.study-progress { color:#777; font-size:11px; }
 .settings-card { padding: 20px; border: 1px solid #252525; border-radius: 14px; background: #101010; }
 .settings-card h2 { margin: 0 0 5px; font-size: 15px; }
 .settings-card p { margin: 0 0 16px; color: #777; font-size: 12px; }
@@ -509,6 +526,8 @@ body.theme-light .composer textarea { color: #111; }
   .field-row, .cards { grid-template-columns: 1fr; }
   .settings-grid { grid-template-columns: 1fr; }
   .rewards-grid { grid-template-columns: 1fr; }
+  .flashcard-layout { grid-template-columns:1fr; }
+  .card-study { inset:58px 0 0 0; }
   .rewards-summary { grid-column:auto; grid-template-columns:1fr 1fr; }
   .xp-progress-wrap { grid-column:1/-1; }
   .exam-sheet { padding: 26px 20px; }
