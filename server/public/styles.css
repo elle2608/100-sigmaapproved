@@ -402,6 +402,22 @@ button { cursor: pointer; }
 .result { min-height: 80px; margin: 18px 0 0; padding: 18px; border: 1px solid #252525; border-radius: 12px; background: #101010; color: #bbb; white-space: pre-wrap; overflow: auto; }
 
 .settings-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.rewards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.rewards-summary { grid-column: 1 / -1; display: grid; grid-template-columns: 160px 160px 1fr; gap: 14px; padding: 22px; border: 1px solid #252525; border-radius: 14px; background: #101010; }
+.rewards-summary > div > span { display: block; color: #777; font-size: 11px; }
+.rewards-summary > div > strong { display: block; margin-top: 5px; font-size: 38px; }
+.xp-progress-wrap { align-self: center; }
+.xp-progress-label { display:flex; justify-content:space-between; color:#777; font-size:11px; }
+.xp-progress { height: 8px; overflow:hidden; margin-top:8px; border-radius:999px; background:#292929; }
+.xp-progress span { display:block; width:0; height:100%; border-radius:999px; background:#dedede; transition:width .35s ease; }
+.reward-list { display:grid; gap:8px; color:#888; font-size:12px; }
+.reward-list-item { display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid #252525; padding:7px 0; }
+.reward-list-item strong { color:#ddd; }
+.achievement-grid { display:grid; gap:8px; }
+.achievement-grid div { display:grid; gap:3px; border:1px solid #292929; border-radius:9px; padding:10px; }
+.achievement-grid strong { font-size:12px; }
+.achievement-grid span { color:#777; font-size:11px; }
+.settings-save-status { min-height:16px; color:#aaa; font-size:11px; }
 .settings-card { padding: 20px; border: 1px solid #252525; border-radius: 14px; background: #101010; }
 .settings-card h2 { margin: 0 0 5px; font-size: 15px; }
 .settings-card p { margin: 0 0 16px; color: #777; font-size: 12px; }
@@ -490,6 +506,9 @@ body.theme-light .composer textarea { color: #111; }
   .tool-content { width: calc(100% - 28px); padding-top: 42px; }
   .field-row, .cards { grid-template-columns: 1fr; }
   .settings-grid { grid-template-columns: 1fr; }
+  .rewards-grid { grid-template-columns: 1fr; }
+  .rewards-summary { grid-column:auto; grid-template-columns:1fr 1fr; }
+  .xp-progress-wrap { grid-column:1/-1; }
   .exam-sheet { padding: 26px 20px; }
   .exam-sheet-header { grid-template-columns: 1fr; }
   .exam-task { grid-template-columns: 26px 1fr 42px; }

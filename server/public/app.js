@@ -106,7 +106,8 @@ const settings = {
   compact: localStorage.getItem("sigmaCompact") === "true",
   showExplanations: localStorage.getItem("sigmaShowExplanations") !== "false",
   reduceMotion: localStorage.getItem("sigmaReduceMotion") === "true",
-  fontSize: localStorage.getItem("sigmaFontSize") || "normal"
+  fontSize: localStorage.getItem("sigmaFontSize") || "normal",
+  gamification: true
 };
 
 let deferredInstallPrompt = null;
@@ -140,13 +141,13 @@ function applySettings() {
     button.classList.toggle("active", button.dataset.theme === settings.theme);
   });
   const navLabels = settings.language === "en"
-    ? ["New chat", "Study plan", "Exams", "Settings"]
-    : ["Neue Unterhaltung", "Lernplan", "Prüfungen", "Einstellungen"];
-  document.querySelectorAll(".nav-button").forEach((button, index) => {
+    ? { chat: "New chat", plan: "Study plan", exam: "Exams", rewards: "Sigma Rewards", settings: "Settings" }
+    : { chat: "Neue Unterhaltung", plan: "Lernplan", exam: "Prüfungen", rewards: "Sigma Rewards", settings: "Einstellungen" };
+  document.querySelectorAll(".nav-button").forEach(button => {
     const textNode = [...button.childNodes].find(node =>
       node.nodeType === Node.TEXT_NODE && node.textContent.trim()
     );
-    if (textNode) textNode.textContent = ` ${navLabels[index]} `;
+    if (textNode) textNode.textContent = ` ${navLabels[button.dataset.view] || button.textContent.trim()} `;
   });
   const subjectLabel = settings.language === "en" ? "Subject" : "Fach";
   const topicLabel = settings.language === "en" ? "Topic" : "Thema";
@@ -198,6 +199,101 @@ document.getElementById("resetSettings").addEventListener("click", () => {
   applySettings();
 });
 applySettings();
+
+async function loadServerPreferences() {
+  if (!session?.access_token) return;
+  try {
+    const result = await api("/api/preferences");
+    const preferences = result.preferences;
+    if (!preferences) return;
+    const values = {
+      answerLengthSetting: preferences.answer_length,
+      explanationLevelSetting: preferences.explanation_level,
+      examplesRatioSetting: preferences.examples_ratio,
+      profileGradeSetting: preferences.grade,
+      profileStateSetting: preferences.state,
+      profileSubjectsSetting: Array.isArray(preferences.subjects) ? preferences.subjects.join(", ") : ""
+    };
+    Object.entries(values).forEach(([id, value]) => {
+      if (value !== undefined && value !== null && document.getElementById(id)) document.getElementById(id).value = value;
+    });
+    document.getElementById("adaptiveDifficultySetting").checked = preferences.adaptive_difficulty !== false;
+    document.getElementById("remindersSetting").checked = preferences.reminders !== false;
+    document.getElementById("notificationsSetting").checked = preferences.notifications !== false;
+    document.getElementById("gamificationSetting").checked = preferences.gamification !== false;
+    settings.gamification = preferences.gamification !== false;
+  } catch {
+    // Local settings remain usable if server persistence is unavailable.
+  }
+}
+
+document.getElementById("saveServerSettings")?.addEventListener("click", async () => {
+  const status = document.getElementById("settingsSaveStatus");
+  const subjects = document.getElementById("profileSubjectsSetting").value
+    .split(",").map(value => value.trim()).filter(Boolean);
+  settings.gamification = document.getElementById("gamificationSetting").checked;
+  try {
+    await api("/api/preferences", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        answer_length: document.getElementById("answerLengthSetting").value,
+        explanation_level: document.getElementById("explanationLevelSetting").value,
+        examples_ratio: document.getElementById("examplesRatioSetting").value,
+        adaptive_difficulty: document.getElementById("adaptiveDifficultySetting").checked,
+        grade: document.getElementById("profileGradeSetting").value || null,
+        state: document.getElementById("profileStateSetting").value.trim() || null,
+        subjects,
+        reminders: document.getElementById("remindersSetting").checked,
+        notifications: document.getElementById("notificationsSetting").checked,
+        gamification: document.getElementById("gamificationSetting").checked
+      })
+    });
+    status.textContent = "Gespeichert.";
+  } catch (error) {
+    status.textContent = error.message;
+  }
+});
+
+async function loadRewards() {
+  if (!session?.access_token) return;
+  try {
+    const result = await api("/api/rewards");
+    const rewards = result.rewards || {};
+    const xp = Number(rewards.xp) || 0;
+    const level = Number(rewards.level) || 1;
+    document.getElementById("rewardLevel").textContent = level;
+    document.getElementById("rewardXp").textContent = xp;
+    const levelStart = Math.pow(level - 1, 2) * 100;
+    const levelEnd = Math.pow(level, 2) * 100;
+    const progress = Math.max(0, Math.min(100, ((xp - levelStart) / (levelEnd - levelStart)) * 100));
+    document.getElementById("rewardProgress").style.width = `${progress}%`;
+    document.getElementById("rewardNext").textContent = `${Math.max(0, levelEnd - xp)} XP zum nächsten Level`;
+    const recent = Array.isArray(result.recent) ? result.recent : [];
+    document.getElementById("recentRewards").innerHTML = recent.length
+      ? recent.map(item => `<div class="reward-list-item"><strong>${escapeHtml(item.activity)}</strong><span>+${Number(item.xp) || 0} XP</span></div>`).join("")
+      : "Noch keine Belohnungen.";
+  } catch {
+    // Rewards remain optional if persistence is unavailable.
+  }
+}
+
+async function awardActivity(activity, idempotencyKey) {
+  if (!session?.access_token || settings.gamification === false) return;
+  try {
+    await api("/api/rewards/activity", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ activity, idempotencyKey })
+    });
+    await loadRewards();
+  } catch {
+    // Reward failures must not block the underlying learning action.
+  }
+}
+
+loadServerPreferences();
+loadRewards();
 
 addMessage("Hey! Ich bin Sigma AI. Woran möchtest du heute arbeiten?", false);
 
@@ -455,6 +551,7 @@ async function submitExam(manual) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ examId: sheet.dataset.examId, answers })
     });
+    awardActivity("exam_completed", `exam:${sheet.dataset.examId}`);
     let output = document.getElementById("examSubmission");
     if (!output) {
       output = document.createElement("div");

@@ -49,6 +49,12 @@
           </span>
           Prüfungen
         </button>
+        <button class="nav-button" data-view="rewards">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9L9.5 8z"/></svg>
+          </span>
+          Sigma Rewards
+        </button>
         <button class="nav-button" data-view="settings">
           <span class="nav-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
@@ -194,6 +200,50 @@
         </div>
       </section>
 
+      <section id="rewards" class="view tool-view">
+        <header class="topbar">
+          <div class="topbar-title">
+            <strong>Sigma Rewards</strong>
+            <span>Fortschritt und Erfolge</span>
+          </div>
+        </header>
+        <div class="tool-content">
+          <div class="page-heading">
+            <span class="eyebrow">FORTSCHritt</span>
+            <h1>Sigma Rewards</h1>
+            <p>XP für tatsächlich abgeschlossene Lernaktivitäten.</p>
+          </div>
+          <div class="rewards-grid">
+            <section class="rewards-summary">
+              <div>
+                <span>Aktuelles Level</span>
+                <strong id="rewardLevel">1</strong>
+              </div>
+              <div>
+                <span>Gesamte XP</span>
+                <strong id="rewardXp">0</strong>
+              </div>
+              <div class="xp-progress-wrap">
+                <div class="xp-progress-label"><span>Fortschritt</span><span id="rewardNext">100 XP zum nächsten Level</span></div>
+                <div class="xp-progress"><span id="rewardProgress"></span></div>
+              </div>
+            </section>
+            <section class="settings-card">
+              <h2>Letzte Belohnungen</h2>
+              <div id="recentRewards" class="reward-list">Noch keine Belohnungen.</div>
+            </section>
+            <section class="settings-card">
+              <h2>Erfolge</h2>
+              <div class="achievement-grid">
+                <div><strong>Erste Prüfung</strong><span>Eine Prüfung abschließen</span></div>
+                <div><strong>Fleißserie</strong><span>Mehrere Einheiten absolvieren</span></div>
+                <div><strong>Wiederholungsmeister</strong><span>Schwierige Themen meistern</span></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
       <section id="settings" class="view tool-view">
         <header class="topbar">
           <div class="topbar-title">
@@ -249,6 +299,51 @@
                   <option value="large">Groß</option>
                 </select>
               </label>
+              <label class="setting-field">KI-Antwortlänge
+                <select id="answerLengthSetting">
+                  <option value="short">Kurz</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="long">Ausführlich</option>
+                </select>
+              </label>
+              <label class="setting-field">Erklärniveau
+                <select id="explanationLevelSetting">
+                  <option value="basic">Grundlegend</option>
+                  <option value="standard" selected>Standard</option>
+                  <option value="advanced">Vertieft</option>
+                </select>
+              </label>
+              <label class="setting-field">Beispiele / Theorie
+                <select id="examplesRatioSetting">
+                  <option value="theory">Mehr Theorie</option>
+                  <option value="balanced" selected>Ausgewogen</option>
+                  <option value="examples">Mehr Beispiele</option>
+                </select>
+              </label>
+              <label class="toggle-row"><input id="adaptiveDifficultySetting" type="checkbox" checked> Schwierigkeitsanpassung</label>
+            </section>
+            <section class="settings-card">
+              <h2>Lernprofil</h2>
+              <label class="setting-field">Klassenstufe
+                <select id="profileGradeSetting">
+                  <option value="">Nicht gesetzt</option>
+                  <option>3. Klasse</option><option>4. Klasse</option><option>5. Klasse</option>
+                  <option>6. Klasse</option><option>7. Klasse</option><option>8. Klasse</option>
+                  <option>9. Klasse</option><option>10. Klasse</option><option>11. Klasse</option>
+                  <option>12. Klasse</option><option>13. Klasse</option>
+                </select>
+              </label>
+              <label class="setting-field">Bundesland
+                <input id="profileStateSetting" placeholder="z. B. Sachsen">
+              </label>
+              <label class="setting-field">Fächer
+                <input id="profileSubjectsSetting" placeholder="Mathe, Deutsch, Englisch">
+              </label>
+              <label class="toggle-row"><input id="remindersSetting" type="checkbox" checked> Lern-Erinnerungen</label>
+              <label class="toggle-row"><input id="notificationsSetting" type="checkbox" checked> Benachrichtigungen</label>
+              <label class="toggle-row"><input id="gamificationSetting" type="checkbox" checked> Sigma Rewards aktivieren</label>
+              <button type="button" id="saveServerSettings" class="primary-button">Profil speichern</button>
+              <p id="settingsSaveStatus" class="settings-save-status"></p>
             </section>
             <section class="settings-card">
               <h2>Datenschutz &amp; Account</h2>

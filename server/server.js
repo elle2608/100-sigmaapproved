@@ -49,11 +49,88 @@ async function requireSupabaseAuth(req, res, next) {
       return;
     }
     req.authUser = user;
+    req.accessToken = accessToken;
     next();
   } catch {
     res.status(502).json({ error: "Anmeldung konnte nicht geprüft werden." });
   }
 }
+
+app.get("/api/preferences", requireSupabaseAuth, async (req, res) => {
+  try {
+    const response = await fetch(
+      `${supabaseUrl}/rest/v1/user_preferences?user_id=eq.${encodeURIComponent(req.authUser.id)}&select=*`,
+      { headers: supabaseHeaders(req.accessToken) }
+    );
+    const rows = await response.json();
+    if (!response.ok) return res.status(response.status).json({ error: rows.message || "Einstellungen konnten nicht geladen werden." });
+    res.json({ preferences: rows[0] || null });
+  } catch {
+    res.status(502).json({ error: "Einstellungen konnten nicht geladen werden." });
+  }
+});
+
+app.put("/api/preferences", requireSupabaseAuth, async (req, res) => {
+  const allowed = [
+    "answer_length", "explanation_level", "examples_ratio", "adaptive_difficulty",
+    "grade", "state", "subjects", "reminders", "notifications", "gamification"
+  ];
+  const preferences = { user_id: req.authUser.id };
+  for (const key of allowed) {
+    if (Object.prototype.hasOwnProperty.call(req.body || {}, key)) preferences[key] = req.body[key];
+  }
+  preferences.updated_at = new Date().toISOString();
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/user_preferences`, {
+      method: "POST",
+      headers: { ...supabaseHeaders(req.accessToken), Prefer: "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify(preferences)
+    });
+    const data = await response.json();
+    if (!response.ok) return res.status(response.status).json({ error: data.message || "Einstellungen konnten nicht gespeichert werden." });
+    res.json({ preferences: Array.isArray(data) ? data[0] : data });
+  } catch {
+    res.status(502).json({ error: "Einstellungen konnten nicht gespeichert werden." });
+  }
+});
+
+app.get("/api/rewards", requireSupabaseAuth, async (req, res) => {
+  try {
+    const [rewardResponse, eventResponse] = await Promise.all([
+      fetch(`${supabaseUrl}/rest/v1/user_rewards?user_id=eq.${encodeURIComponent(req.authUser.id)}&select=*`, {
+        headers: supabaseHeaders(req.accessToken)
+      }),
+      fetch(`${supabaseUrl}/rest/v1/reward_events?user_id=eq.${encodeURIComponent(req.authUser.id)}&select=activity,xp,created_at&order=created_at.desc&limit=10`, {
+        headers: supabaseHeaders(req.accessToken)
+      })
+    ]);
+    const rewards = await rewardResponse.json();
+    const events = await eventResponse.json();
+    if (!rewardResponse.ok) return res.status(rewardResponse.status).json({ error: rewards.message || "Belohnungen konnten nicht geladen werden." });
+    if (!eventResponse.ok) return res.status(eventResponse.status).json({ error: events.message || "Belohnungen konnten nicht geladen werden." });
+    res.json({ rewards: rewards[0] || { xp: 0, level: 1, current_streak: 0, longest_streak: 0 }, recent: events });
+  } catch {
+    res.status(502).json({ error: "Belohnungen konnten nicht geladen werden." });
+  }
+});
+
+app.post("/api/rewards/activity", requireSupabaseAuth, async (req, res) => {
+  const activity = req.body?.activity;
+  const idempotencyKey = req.body?.idempotencyKey;
+  if (!activity || !idempotencyKey) return res.status(400).json({ error: "Aktivität und idempotencyKey sind erforderlich." });
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/apply_reward`, {
+      method: "POST",
+      headers: { ...supabaseHeaders(req.accessToken), Prefer: "return=representation" },
+      body: JSON.stringify({ p_activity: activity, p_idempotency_key: idempotencyKey })
+    });
+    const data = await response.json();
+    if (!response.ok) return res.status(response.status).json({ error: data.message || "Belohnung konnte nicht verbucht werden." });
+    res.json({ reward: Array.isArray(data) ? data[0] : data });
+  } catch {
+    res.status(502).json({ error: "Belohnung konnte nicht verbucht werden." });
+  }
+});
 
 app.post("/api/auth/signup", async (req, res) => {
   const email = normalizeEmail(req.body?.email);
@@ -186,12 +263,39 @@ app.post("/api/chat", requireSupabaseAuth, async (req, res) => {
   const recentHistory = Array.isArray(history)
     ? history.filter(item => item && typeof item.role === "string" && typeof item.content === "string").slice(-10)
     : [];
+  let preferences = null;
+  try {
+    const prefResponse = await fetch(
+      `${supabaseUrl}/rest/v1/user_preferences?user_id=eq.${encodeURIComponent(req.authUser.id)}&select=*`,
+      { headers: supabaseHeaders(req.accessToken) }
+    );
+    const prefRows = await prefResponse.json();
+    preferences = Array.isArray(prefRows) ? prefRows[0] || null : null;
+  } catch {
+    preferences = null;
+  }
+  const answerLength = preferences?.answer_length === "short"
+    ? "Antworte kurz und prägnant."
+    : preferences?.answer_length === "long"
+      ? "Antworte ausführlich und strukturiert."
+      : "Antworte in normaler Länge.";
+  const explanationLevel = preferences?.explanation_level === "basic"
+    ? "Erkläre grundlegend und vereinfacht."
+    : preferences?.explanation_level === "advanced"
+      ? "Erkläre vertieft und präzise."
+      : "Erkläre auf Standardniveau.";
+  const examplesRatio = preferences?.examples_ratio === "examples"
+    ? "Nutze mehrere passende Beispiele."
+    : preferences?.examples_ratio === "theory"
+      ? "Lege einen stärkeren Schwerpunkt auf Theorie und Prinzipien."
+      : "Nutze Theorie und Beispiele ausgewogen.";
   const systemPrompt =
     "Du bist Sigma AI, ein persönlicher Lernassistent für Schüler. " +
     "Erkläre verständlich, in Altersgruppe und Fach passend. " +
     "Arbeite Aufgaben Schritt für Schritt und offenlege Annahmen. " +
     "Wenn Informationen fehlen, stelle gezielte Rückfragen. " +
-    "Nicht erfinden und Unsicherheit benennen.";
+    "Nicht erfinden und Unsicherheit benennen. " +
+    `${answerLength} ${explanationLevel} ${examplesRatio}`;
 
   try {
     const context = subject || topic
