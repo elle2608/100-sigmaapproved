@@ -48,19 +48,9 @@ durch dich ausdrücklich erteilt werden. Cloud-Synchronisierung ist noch nicht a
 
 ## Einladungen und installierbare PWA
 
-Die Website kann als installierbare PWA geöffnet werden. Temporäre Einladungscodes laufen nach
-30 Minuten ab und werden über einen geschützten Server-Endpunkt erzeugt:
+Die Website kann als installierbare PWA geöffnet werden. Accounts werden in Supabase Auth
+dauerhaft gespeichert und sollten über **Authentication → Users → Invite user** eingeladen
+werden. Nach einem Render-Neustart oder Deployment bleiben die Accounts daher erhalten.
 
-```text
-POST /api/invites
-Authorization: Bearer <INVITE_ADMIN_SECRET>
-Content-Type: application/json
-
-{"email":"freund@example.de"}
-```
-
-Für Render müssen `SUPABASE_URL`, `SUPABASE_ANON_KEY` und `INVITE_ADMIN_SECRET` gesetzt sein.
-Der Einladungs-Code wird dem Freund gezeigt und gilt nur für die angegebene E-Mail-Adresse.
-Temporäre Codes und eingelöste E-Mails werden für den laufenden Server-Prozess verwaltet;
-für einen dauerhaft zuverlässigen Betrieb sollte die Einladungsliste später in Supabase oder
-einer kleinen Datenbank persistiert werden.
+Für Render müssen `SUPABASE_URL` und `SUPABASE_ANON_KEY` gesetzt sein. Der Server prüft den
+Login zusätzlich über Supabase; es wird keine lokale Account-Liste gepflegt.
