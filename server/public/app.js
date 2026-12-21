@@ -164,10 +164,124 @@ fetch("/health").then(r => r.json()).then(status => {
   document.getElementById("aiStatus").textContent = "Server nicht erreichbar";
 });
 
+function escapeHtml(value) {
+  const element = document.createElement("div");
+  element.textContent = String(value);
+  return element.innerHTML;
+}
+
+function renderInlineMarkdown(value) {
+  let html = escapeHtml(value);
+  html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+  html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  html = html.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+  html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  return html;
+}
+
+function isTableRow(line) {
+  return line.includes("|") && line.trim().split("|").length >= 3;
+}
+
+function renderMarkdown(value) {
+  const lines = String(value).replace(/\r/g, "").split("\n");
+  const output = [];
+  let i = 0;
+  let paragraph = [];
+
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    output.push(`<p>${paragraph.map(renderInlineMarkdown).join("<br>")}</p>`);
+    paragraph = [];
+  };
+
+  while (i < lines.length) {
+    const line = lines[i].trim();
+    if (!line) {
+      flushParagraph();
+      i++;
+      continue;
+    }
+    if (/^```/.test(line)) {
+      flushParagraph();
+      i++;
+      const code = [];
+      while (i < lines.length && !/^```/.test(lines[i].trim())) code.push(lines[i]);
+      i++;
+      output.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
+      continue;
+    }
+    if (/^#{1,3}\s/.test(line)) {
+      flushParagraph();
+      const level = line.match(/^#+/)[0].length;
+      output.push(`<h${level}>${renderInlineMarkdown(line.replace(/^#{1,3}\s*/, ""))}</h${level}>`);
+      i++;
+      continue;
+    }
+    if (/^>\s?/.test(line)) {
+      flushParagraph();
+      const quote = [];
+      while (i < lines.length && /^>\s?/.test(lines[i].trim())) {
+        quote.push(lines[i].trim().replace(/^>\s?/, ""));
+        i++;
+      }
+      output.push(`<blockquote>${quote.map(renderInlineMarkdown).join("<br>")}</blockquote>`);
+      continue;
+    }
+    if (/^[-*]\s+/.test(line)) {
+      flushParagraph();
+      const items = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        items.push(`<li>${renderInlineMarkdown(lines[i].trim().replace(/^[-*]\s+/, ""))}</li>`);
+        i++;
+      }
+      output.push(`<ul>${items.join("")}</ul>`);
+      continue;
+    }
+    if (/^\d+\.\s+/.test(line)) {
+      flushParagraph();
+      const items = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(`<li>${renderInlineMarkdown(lines[i].trim().replace(/^\d+\.\s+/, ""))}</li>`);
+        i++;
+      }
+      output.push(`<ol>${items.join("")}</ol>`);
+      continue;
+    }
+    if (isTableRow(line) && i + 1 < lines.length && /^\s*\|?\s*:?-+:?\s*\|/.test(lines[i + 1].trim())) {
+      flushParagraph();
+      const split = row => row.split("|").map(cell => cell.trim()).filter((cell, index, cells) =>
+        !((index === 0 || index === cells.length - 1) && cell === "")
+      );
+      const headers = split(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && isTableRow(lines[i])) {
+        rows.push(split(lines[i]));
+        i++;
+      }
+      output.push(`<table><thead><tr>${headers.map(cell => `<th>${renderInlineMarkdown(cell)}</th>`).join("")}</tr></thead><tbody>${rows.map(row =>
+        `<tr>${row.map(cell => `<td>${renderInlineMarkdown(cell)}</td>`).join("")}</tr>`
+      ).join("")}</tbody></table>`);
+      continue;
+    }
+    paragraph.push(line);
+    i++;
+  }
+  flushParagraph();
+  return output.join("");
+}
+
 function addMessage(text, fromUser) {
   const element = document.createElement("div");
   element.className = `message ${fromUser ? "user" : "assistant"}`;
-  element.textContent = text;
+  if (fromUser) {
+    element.textContent = text;
+  } else {
+    element.classList.add("markdown");
+    element.innerHTML = renderMarkdown(text);
+  }
   document.getElementById("messages").appendChild(element);
   element.scrollIntoView({ block: "end" });
 }
@@ -286,12 +400,6 @@ function renderExamSheet(exam, subject, topic) {
     sheet.appendChild(taskElement);
   });
   container.replaceChildren(sheet);
-}
-
-function escapeHtml(value) {
-  const element = document.createElement("div");
-  element.textContent = String(value);
-  return element.innerHTML;
 }
 
 document.getElementById("examForm").addEventListener("submit", async event => {
