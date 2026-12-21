@@ -284,7 +284,7 @@ app.post("/api/exam", requireSupabaseAuth, async (req, res) => {
   }
 });
 
-app.post("/api/exam/submit", requireSupabaseAuth, (req, res) => {
+app.post("/api/exam/submit", requireSupabaseAuth, async (req, res) => {
   const { examId, answers = {} } = req.body ?? {};
   const exam = createdExams.get(examId);
   if (!exam) return res.status(404).json({ error: "Prüfung nicht gefunden oder Server neu gestartet." });
@@ -302,11 +302,43 @@ app.post("/api/exam/submit", requireSupabaseAuth, (req, res) => {
     }
     return { index: index + 1, answer, correct, points: Number(task.points) || 0 };
   });
+  if (apiKey) {
+    const openTasks = tasks.map((task, index) => ({
+      index: index + 1,
+      prompt: task.prompt,
+      answerKey: task.answerKey,
+      answer: String(answers[index] ?? "").trim(),
+      points: Number(task.points) || 0
+    })).filter(task => {
+      const type = String(tasks[task.index - 1]?.type || "").toLowerCase();
+      return !type.includes("multiple") && !type.includes("choice") && !type.includes("true-false");
+    });
+    if (openTasks.length) {
+      try {
+        const gradingReply = await callCompatibleApi([
+          { role: "system", content: "Du bewertest Schülerantworten sachlich, knapp und fair. Antworte ausschließlich als gültiges JSON mit einem Array unter dem Schlüssel \"grades\". Jedes Element enthält \"index\", \"pointsAwarded\", \"feedback\"." },
+          { role: "user", content: JSON.stringify({ tasks: openTasks }) }
+        ]);
+        const grading = JSON.parse(gradingReply.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim());
+        const grades = Array.isArray(grading.grades) ? grading.grades : [];
+        for (const grade of grades) {
+          const result = results.find(item => item.index === Number(grade.index));
+          if (result) {
+            result.pointsAwarded = Math.min(result.points, Math.max(0, Number(grade.pointsAwarded) || 0));
+            result.feedback = String(grade.feedback || "");
+          }
+        }
+      } catch {
+        // Offene Aufgaben bleiben bei einem Bewertungsfehler zur manuellen Prüfung markiert.
+      }
+    }
+  }
   const objectivePoints = results.filter(result => result.correct === true).reduce((sum, result) => sum + result.points, 0);
+  const openPoints = results.reduce((sum, result) => sum + (Number.isFinite(result.pointsAwarded) ? result.pointsAwarded : 0), 0);
   const objectiveTotal = results.filter(result => result.correct !== null).reduce((sum, result) => sum + result.points, 0);
   res.json({
     submitted: true,
-    objectivePoints,
+    objectivePoints: objectivePoints + openPoints,
     objectiveTotal,
     results,
     feedback: objectiveTotal
