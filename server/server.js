@@ -109,11 +109,13 @@ function createOfflineReply(message, subject, topic) {
 function createOfflineExam(subject, topic, kind, durationMinutes) {
   return {
     title: `${kind}: ${topic}`,
-    instructions: `Bearbeite die Aufgaben in ${durationMinutes} Minuten. Offline-Modus: Diese Aufgaben sind automatisch generiert und sollten vor Verwendung fachlich geprüft werden.`,
+    instructions: `Bearbeite die Aufgaben in ${durationMinutes} Minuten. Gib alle Lösungen nachvollziehbar an. Offline-Modus: Diese Aufgaben sind automatisch generiert und sollten vor Verwendung fachlich geprüft werden.`,
     tasks: [
-      { prompt: `Erkläre die wichtigsten Grundlagen zum Thema „${topic}“ in ${subject}.`, points: 4, type: "Freitext" },
-      { prompt: `Nenne und erläutere zwei relevante Begriffe oder Zusammenhänge aus „${topic}“.`, points: 4, type: "Freitext" },
-      { prompt: `Gib ein eigenes Beispiel zu „${topic}“ und wende es auf eine kurze Aufgabe an.`, points: 6, type: "Anwendung" }
+      { prompt: `Welche zwei zentralen Aussagen kennzeichnest du aus dem Thema „${topic}“ in ${subject}?`, points: 4, type: "short-answer" },
+      { prompt: `Ordne zwei passende Begriffe oder Zusammenhänge aus „${topic}“ einander zu.`, points: 4, type: "matching", pairs: ["Begriff – passende Erklärung", "Beispiel – passender Zusammenhang"] },
+      { prompt: `Welche Aussage zu „${topic}“ ist richtig?`, points: 3, type: "multiple-choice", options: ["Aussage A", "Aussage B", "Aussage C", "Aussage D"] },
+      { prompt: `Ergänze die fehlenden Inhalte zu „${topic}“: ____ beschreibt einen wesentlichen Zusammenhang.`, points: 3, type: "fill-in-the-blank" },
+      { prompt: `Bearbeite eine kurze Anwendung oder Rechen-/Transferaufgabe zu „${topic}“ mit vollständigem Lösungsweg.`, points: 6, type: "calculation" }
     ],
     offlineMode: true
   };
@@ -245,10 +247,18 @@ app.post("/api/exam", requireSupabaseAuth, async (req, res) => {
     return res.json(createOfflineExam(subject.trim(), topic.trim(), kind, Number(durationMinutes) || 30));
   }
 
+  const minutes = Number(durationMinutes) || 30;
   const prompt =
     `Erstelle eine prüfbare ${kind}-Aufgabe für Fach "${subject.trim()}", Thema "${topic.trim()}". ` +
-    `Zeitlimit ${Number(durationMinutes) || 30} Minuten. Antworte ausschließlich als JSON mit ` +
-    `Schlüssel "title", "instructions", "tasks" (Array aus "prompt", "points", "type").`;
+    `Zeitlimit ${minutes} Minuten. Passe die Aufgabenanzahl und Gesamtpunkte grob an das Zeitlimit an: ` +
+    `kurz 15-20 Minuten 4-6 Aufgaben, mittel 30-45 Minuten 6-10 Aufgaben, länger 60+ Minuten 10-14 Aufgaben. ` +
+    `Nutze abwechslungsreiche Aufgabentypen, fachlich passend: multiple-choice, true-false, short-answer, fill-in-the-blank, matching, calculation oder essay. ` +
+    `Bei Mathematik/Naturwissenschaften müssen reale Rechen- oder Lösungsaufgaben enthalten sein; bei Deutsch/Sprache sollen neben Aufsatzanteilen auch Grammatik, Wortwahl, Textanalyse, Zuordnung oder Lückentexte vorkommen. ` +
+    `Bei Prüfungsvorlagen sollen Aufgaben klar nummeriert und Punkte realistisch sein. ` +
+    `Antworte ausschließlich als gültiges JSON mit den Schlüssel "title", "instructions", "durationMinutes", "tasks". ` +
+    `Jeder task enthält "prompt", "points", "type" und, je nach Typ, "options", "pairs" oder "items". ` +
+    `multiple-choice benötigt options (4 Einträge). true-false benötigt eine Aussage und options ["Wahr","Falsch"]. matching benötigt pairs als Array aus [links, rechts]. ` +
+    `Gib keine Lösungen oder Musterantworten an die Schüler aus.`;
   try {
     const reply = await callCompatibleApi([
       { role: "system", content: "Du erzeugst strukturierte Schulprüfungen als gültiges JSON." },

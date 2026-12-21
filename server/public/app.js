@@ -384,10 +384,23 @@ function renderExamSheet(exam, subject, topic) {
     const taskType = String(task.type || "").toLowerCase();
     let answer = '<div class="exam-answer-lines" aria-label="Antwortbereich"></div>';
     const options = Array.isArray(task.options) ? task.options : [];
-    if (taskType.includes("multiple") || taskType.includes("choice") || options.length) {
+    if (taskType.includes("matching") && Array.isArray(task.pairs)) {
+      const pairs = task.pairs;
+      answer = `<div class="exam-matching">${pairs.map((pair, pairIndex) => {
+        const left = Array.isArray(pair) ? pair[0] : pair.left;
+        const right = Array.isArray(pair) ? pair[1] : pair.right;
+        return `<div class="exam-match-row"><span>${pairIndex + 1}. ${escapeHtml(String(left ?? ""))}</span><b>____</b><span>${escapeHtml(String(right ?? ""))}</span></div>`;
+      }).join("")}</div>`;
+    } else if (taskType.includes("multiple") || taskType.includes("choice") || taskType.includes("true-false") || options.length) {
       answer = `<div class="exam-options">${options.map((option, optionIndex) =>
         `<div class="exam-option"><i></i><span>${String.fromCharCode(65 + optionIndex)}) ${escapeHtml(String(option))}</span></div>`
       ).join("")}</div>`;
+    } else if (taskType.includes("fill") || taskType.includes("short")) {
+      answer = '<div class="exam-short-answer" aria-label="Kurzantwort"><span>Antwort:</span><b></b></div>';
+    } else if (taskType.includes("calculation")) {
+      answer = '<div class="exam-calculation" aria-label="Rechenweg"><span>Rechenweg:</span><div class="exam-answer-lines"></div><span>Ergebnis:</span><b></b></div>';
+    } else if (taskType.includes("essay")) {
+      answer = '<div class="exam-answer-lines exam-answer-long" aria-label="Antwortbereich"></div>';
     }
     taskElement.innerHTML = `
       <div class="exam-task-number">${index + 1}</div>

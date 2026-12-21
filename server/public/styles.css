@@ -400,6 +400,13 @@ button { cursor: pointer; }
 .exam-options { display: grid; gap: 7px; margin-top: 12px; font-size: 12px; }
 .exam-option { display: flex; gap: 8px; }
 .exam-option i { width: 14px; height: 14px; border: 1px solid #777; border-radius: 50%; }
+.exam-short-answer, .exam-calculation { display: grid; gap: 7px; margin-top: 12px; font-size: 12px; }
+.exam-short-answer b, .exam-calculation b { display: block; min-height: 24px; border-bottom: 1px solid #777; }
+.exam-calculation .exam-answer-lines { height: 90px; margin-top: 4px; }
+.exam-answer-long { height: 190px; }
+.exam-matching { display: grid; gap: 8px; margin-top: 12px; font-size: 12px; }
+.exam-match-row { display: grid; grid-template-columns: 1fr 34px 1fr; align-items: center; gap: 8px; }
+.exam-match-row b { border-bottom: 1px solid #777; text-align: center; }
 
 body.theme-midnight { background: #050816; }
 body.theme-midnight .sidebar, body.theme-midnight .main { background: #07091a; }
