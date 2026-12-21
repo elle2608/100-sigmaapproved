@@ -3,7 +3,6 @@ import cors from "cors";
 import dotenv from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomBytes } from "node:crypto";
 
 dotenv.config();
 
@@ -21,22 +20,8 @@ const model = process.env.AI_MODEL || "gpt-4o-mini";
 const supabaseUrl = (process.env.SUPABASE_URL || "https://nxotggneplpuarorljcg.supabase.co").replace(/\/$/, "");
 const supabaseKey = (process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_e2unQMPAcaC9NNSgsQj43Q_Uh2JAHpY").trim();
 const inviteAdminSecret = process.env.INVITE_ADMIN_SECRET?.trim();
-const inviteCodes = new Map();
-const invitedEmails = new Set(
-  (process.env.INVITE_EMAILS || "").split(",").map(email => email.trim().toLowerCase()).filter(Boolean)
-);
-
 function normalizeEmail(email) {
   return typeof email === "string" ? email.trim().toLowerCase() : "";
-}
-
-function createInviteCode(email) {
-  let code;
-  do {
-    code = randomBytes(5).toString("hex").toUpperCase();
-  } while (inviteCodes.has(code));
-  inviteCodes.set(code, { email: normalizeEmail(email), expiresAt: Date.now() + 30 * 60 * 1000 });
-  return code;
 }
 
 function supabaseHeaders(accessToken) {
@@ -61,11 +46,6 @@ async function requireSupabaseAuth(req, res, next) {
       res.status(401).json({ error: "Anmeldung ungültig oder abgelaufen." });
       return;
     }
-    const email = normalizeEmail(user.email);
-    if (!invitedEmails.has(email)) {
-      res.status(403).json({ error: "Diese E-Mail-Adresse ist nicht eingeladen." });
-      return;
-    }
     req.authUser = user;
     next();
   } catch {
@@ -73,52 +53,16 @@ async function requireSupabaseAuth(req, res, next) {
   }
 }
 
-app.post("/api/invites", (req, res) => {
-  const secret = req.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
-  if (!inviteAdminSecret || secret !== inviteAdminSecret) {
-    return res.status(401).json({ error: "Nicht autorisiert." });
-  }
-  const email = normalizeEmail(req.body?.email);
-  if (!email) return res.status(400).json({ error: "E-Mail-Adresse erforderlich." });
-  invitedEmails.add(email);
-  const code = createInviteCode(email);
-  res.json({ code, expiresInMinutes: 30, email });
-});
-
 app.post("/api/auth/signup", async (req, res) => {
-  const email = normalizeEmail(req.body?.email);
-  const password = req.body?.password;
-  const code = typeof req.body?.inviteCode === "string" ? req.body.inviteCode.trim().toUpperCase() : "";
-  const invite = inviteCodes.get(code);
-  if (!invite || invite.expiresAt < Date.now()) {
-    inviteCodes.delete(code);
-    return res.status(403).json({ error: "Einladungscode ungültig oder abgelaufen." });
-  }
-  if (invite.email !== email) return res.status(403).json({ error: "Der Code gehört zu einer anderen E-Mail-Adresse." });
-  if (typeof password !== "string" || password.length < 8) {
-    return res.status(400).json({ error: "Das Passwort muss mindestens 8 Zeichen haben." });
-  }
-  try {
-    const response = await fetch(`${supabaseUrl}/auth/v1/signup`, {
-      method: "POST",
-      headers: supabaseHeaders(),
-      body: JSON.stringify({ email, password })
-    });
-    const data = await response.json();
-    if (!response.ok) return res.status(response.status).json({ error: data.msg || data.error_description || data.message || "Registrierung fehlgeschlagen." });
-    inviteCodes.delete(code);
-    invitedEmails.add(email);
-    res.json({ session: data.session, confirmationRequired: !data.session });
-  } catch {
-    res.status(502).json({ error: "Supabase ist momentan nicht erreichbar." });
-  }
+  return res.status(403).json({
+    error: "Neue Accounts werden über eine Supabase-Einladung erstellt."
+  });
 });
 
 app.post("/api/auth/login", async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   const password = req.body?.password;
   if (!email || typeof password !== "string") return res.status(400).json({ error: "E-Mail und Passwort erforderlich." });
-  if (!invitedEmails.has(email)) return res.status(403).json({ error: "Diese E-Mail-Adresse ist nicht eingeladen." });
   try {
     const response = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
       method: "POST",
