@@ -109,6 +109,21 @@ const settings = {
   fontSize: localStorage.getItem("sigmaFontSize") || "normal"
 };
 
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  const installButton = document.getElementById("installApp");
+  if (installButton) installButton.hidden = false;
+});
+document.getElementById("installApp")?.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById("installApp").hidden = true;
+});
+
 function applySettings() {
   document.documentElement.lang = settings.language;
   document.body.classList.remove("theme-midnight", "theme-light");
