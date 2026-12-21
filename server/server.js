@@ -54,9 +54,27 @@ async function requireSupabaseAuth(req, res, next) {
 }
 
 app.post("/api/auth/signup", async (req, res) => {
-  return res.status(403).json({
-    error: "Neue Accounts werden über eine Supabase-Einladung erstellt."
-  });
+  const email = normalizeEmail(req.body?.email);
+  const password = req.body?.password;
+  if (!email || typeof password !== "string" || password.length < 8) {
+    return res.status(400).json({ error: "Gültige E-Mail und mindestens 8 Zeichen Passwort erforderlich." });
+  }
+  try {
+    const response = await fetch(`${supabaseUrl}/auth/v1/signup`, {
+      method: "POST",
+      headers: supabaseHeaders(),
+      body: JSON.stringify({ email, password })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      return res.status(response.status).json({
+        error: data.msg || data.error_description || data.message || "Registrierung fehlgeschlagen."
+      });
+    }
+    res.json({ session: data.session, confirmationRequired: !data.session });
+  } catch {
+    res.status(502).json({ error: "Supabase ist momentan nicht erreichbar." });
+  }
 });
 
 app.post("/api/auth/login", async (req, res) => {

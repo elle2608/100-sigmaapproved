@@ -8,21 +8,19 @@ const authTitle = document.getElementById("authTitle");
 const authDescription = document.getElementById("authDescription");
 const authSubmit = document.getElementById("authSubmit");
 const authModeButton = document.getElementById("authMode");
-const inviteField = document.getElementById("inviteField");
 const authError = document.getElementById("authError");
 
 function showAuth(mode) {
   authMode = mode;
   const signup = mode === "signup";
-  authTitle.textContent = signup ? "Einladung einlösen" : "Anmelden";
+  authTitle.textContent = signup ? "Registrieren" : "Anmelden";
   authDescription.textContent = signup
-    ? "Registriere dich mit einem noch gültigen 30-Minuten-Code."
+    ? "Erstelle einen Account mit E-Mail und Passwort."
     : "Melde dich mit deinem privaten Account an.";
   authSubmit.textContent = signup ? "Registrieren" : "Anmelden";
   authModeButton.textContent = signup
     ? "Ich habe bereits einen Account"
-    : "Noch keinen Account? Einladung einlösen";
-  inviteField.classList.toggle("hidden", !signup);
+    : "Noch keinen Account? Registrieren";
   document.getElementById("authPassword").autocomplete = signup ? "new-password" : "current-password";
   authError.textContent = "";
 }
@@ -47,8 +45,7 @@ authForm.addEventListener("submit", async event => {
   try {
     const body = {
       email: document.getElementById("authEmail").value.trim(),
-      password: document.getElementById("authPassword").value,
-      inviteCode: document.getElementById("inviteCode").value.trim()
+      password: document.getElementById("authPassword").value
     };
     const result = authMode === "signup"
       ? await authRequest("/api/auth/signup", body)
