@@ -373,6 +373,10 @@ button { cursor: pointer; }
   padding: 10px 12px;
   font-size: 13px;
 }
+.photo-preview { display: flex; gap: 8px; flex-wrap: wrap; }
+.photo-preview-item { display: grid; gap: 4px; width: 88px; color: #777; font-size: 9px; }
+.photo-preview-item img { width: 88px; height: 88px; object-fit: cover; border: 1px solid #303030; border-radius: 8px; }
+.photo-preview-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .panel input:focus, .panel select:focus { border-color: #555; }
 .primary-button { justify-self: start; height: 40px; border: 0; border-radius: 8px; background: #ededed; color: #111; padding: 0 16px; font-size: 12px; font-weight: 620; }

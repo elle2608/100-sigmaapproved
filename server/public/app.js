@@ -357,6 +357,21 @@ chatInput.addEventListener("keydown", event => {
   }
 });
 
+const notesPhotoInput = document.querySelector('#examForm [name="notesPhotos"]');
+notesPhotoInput?.addEventListener("change", () => {
+  const preview = document.getElementById("notesPhotoPreview");
+  preview.replaceChildren();
+  [...notesPhotoInput.files].forEach(file => {
+    const item = document.createElement("div");
+    item.className = "photo-preview-item";
+    const url = URL.createObjectURL(file);
+    item.innerHTML = `<img alt="Mitschriften-Foto"><span>${escapeHtml(file.name)}</span>`;
+    item.querySelector("img").src = url;
+    item.querySelector("img").addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
+    preview.appendChild(item);
+  });
+});
+
 document.getElementById("planForm").addEventListener("submit", async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(event.currentTarget));
@@ -531,6 +546,10 @@ document.getElementById("examForm").addEventListener("submit", async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(event.currentTarget));
   data.durationMinutes = Number(data.durationMinutes);
+  const photoFiles = document.querySelector('#examForm [name="notesPhotos"]')?.files;
+  if (photoFiles?.length) {
+    data.notePhotos = `${photoFiles.length} Mitschriften-Foto${photoFiles.length === 1 ? "" : "s"} ausgewählt.`;
+  }
   const output = document.getElementById("examResult");
   output.innerHTML = '<div class="result">Prüfung wird erstellt…</div>';
   try {

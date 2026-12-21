@@ -241,10 +241,11 @@ app.post("/api/learning-plan", requireSupabaseAuth, (req, res) => {
 });
 
 app.post("/api/exam", requireSupabaseAuth, async (req, res) => {
-  const { subject, topic, kind = "Kurzer Wissenstest", durationMinutes = 30, notes = "" } = req.body ?? {};
+  const { subject, topic, grade = "", difficulty = "standard", kind = "Kurzer Wissenstest", durationMinutes = 30, notes = "", notePhotos = "" } = req.body ?? {};
   if (typeof subject !== "string" || typeof topic !== "string" || !subject.trim() || !topic.trim()) {
     return res.status(400).json({ error: "Fach und Thema sind erforderlich." });
   }
+  if (!grade) return res.status(400).json({ error: "Klassenstufe ist erforderlich." });
   const minutes = Number(durationMinutes) || 30;
   if (!apiKey) {
     const exam = createOfflineExam(subject.trim(), topic.trim(), kind, minutes);
@@ -255,7 +256,9 @@ app.post("/api/exam", requireSupabaseAuth, async (req, res) => {
   }
 
   const prompt =
-    `Erstelle eine prüfbare ${kind}-Aufgabe für Fach "${subject.trim()}", Thema "${topic.trim()}". ` +
+    `Erstelle eine prüfbare ${kind}-Aufgabe für Fach "${subject.trim()}", Thema "${topic.trim()}", für "${grade}" und Schwierigkeit "${difficulty}". ` +
+    `Passe Sprache, Umfang, Vokabular und kognitive Anforderungen altersgerecht an diese Klassenstufe an. ` +
+    `Hinweis zu Mitschriften-Fotos: ${notePhotos ? String(notePhotos).slice(0, 300) : "keine Fotos angegeben"}; Fotos werden in dieser Anfrage noch nicht als Bilddaten/OCR übertragen. ` +
     `Zeitlimit ${minutes} Minuten. ${notes ? `Berücksichtige diese Aufzeichnungen/Stichpunkte: ${String(notes).slice(0, 1500)}.` : ""} ` +
     `Passe die Aufgabenanzahl und Gesamtpunkte grob an das Zeitlimit an: ` +
     `kurz 15-20 Minuten 4-6 Aufgaben, mittel 30-45 Minuten 6-10 Aufgaben, länger 60+ Minuten 10-14 Aufgaben. ` +

@@ -147,10 +147,41 @@
               <label>Thema<input name="topic" required placeholder="Französische Revolution"></label>
             </div>
             <div class="field-row">
+              <label>Klassenstufe
+                <select name="grade" required>
+                  <option value="" selected disabled>Klassenstufe wählen</option>
+                  <option>3. Klasse</option>
+                  <option>4. Klasse</option>
+                  <option>5. Klasse</option>
+                  <option>6. Klasse</option>
+                  <option>7. Klasse</option>
+                  <option>8. Klasse</option>
+                  <option>9. Klasse</option>
+                  <option>10. Klasse</option>
+                  <option>11. Klasse</option>
+                  <option>12. Klasse</option>
+                  <option>13. Klasse</option>
+                  <option>Studium / Erwachsene</option>
+                </select>
+              </label>
               <label>Art<select name="kind"><option>Kurzer Wissenstest</option><option>Leistungskontrolle</option><option>Lernkontrolle</option><option>Klassenarbeit</option><option>Prüfung</option></select></label>
+            </div>
+            <div class="field-row">
               <label>Minuten<input name="durationMinutes" type="number" min="5" max="240" value="30" required></label>
+              <label>Schwierigkeit
+                <select name="difficulty">
+                  <option value="leicht">Leicht</option>
+                  <option value="standard" selected>Standard</option>
+                  <option value="anspruchsvoll">Anspruchsvoll</option>
+                </select>
+              </label>
             </div>
             <label>Aufzeichnungen / Notizen (optional)<textarea name="notes" rows="3" placeholder="Themenhefte, besprochene Inhalte, Unterlagen oder Stichpunkte"></textarea></label>
+            <label>Fotos der Mitschriften (optional)
+              <input name="notesPhotos" type="file" accept="image/*" capture="environment" multiple>
+              <small>Auf Handy öffnet sich mit dieser Auswahl auch die Kamera.</small>
+            </label>
+            <div id="notesPhotoPreview" class="photo-preview" aria-live="polite"></div>
             <button class="primary-button">Mit KI erstellen</button>
           </form>
           <div id="examResult" class="exam-sheet-container"></div>
