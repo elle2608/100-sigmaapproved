@@ -147,9 +147,10 @@
               <label>Thema<input name="topic" required placeholder="Französische Revolution"></label>
             </div>
             <div class="field-row">
-              <label>Art<select name="kind"><option>Kurzer Wissenstest</option><option>Lernkontrolle</option><option>Klassenarbeit</option></select></label>
+              <label>Art<select name="kind"><option>Kurzer Wissenstest</option><option>Leistungskontrolle</option><option>Lernkontrolle</option><option>Klassenarbeit</option><option>Prüfung</option></select></label>
               <label>Minuten<input name="durationMinutes" type="number" min="5" max="240" value="30" required></label>
             </div>
+            <label>Aufzeichnungen / Notizen (optional)<textarea name="notes" rows="3" placeholder="Themenhefte, besprochene Inhalte, Unterlagen oder Stichpunkte"></textarea></label>
             <button class="primary-button">Mit KI erstellen</button>
           </form>
           <div id="examResult" class="exam-sheet-container"></div>
@@ -191,6 +192,20 @@
               <h2>Prüfungsblatt</h2>
               <p>Darstellung der Aufgaben</p>
               <label class="toggle-row"><input id="compactSetting" type="checkbox"> Kompakte Aufgabenblätter</label>
+              <label class="toggle-row"><input id="showExplanationsSetting" type="checkbox" checked> Fehler und Lösungen nach der Abgabe anzeigen</label>
+              <label class="toggle-row"><input id="reduceMotionSetting" type="checkbox"> Animationen reduzieren</label>
+              <label class="setting-field">Schriftgröße
+                <select id="fontSizeSetting">
+                  <option value="small">Klein</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="large">Groß</option>
+                </select>
+              </label>
+            </section>
+            <section class="settings-card">
+              <h2>Datenschutz &amp; Account</h2>
+              <p>Lokale Anzeigeeinstellungen können zurückgesetzt werden.</p>
+              <button type="button" id="resetSettings" class="secondary-button">Einstellungen zurücksetzen</button>
             </section>
           </div>
         </div>

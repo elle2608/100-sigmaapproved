@@ -82,7 +82,10 @@ if ("serviceWorker" in navigator) {
 const settings = {
   language: localStorage.getItem("sigmaLanguage") || "de",
   theme: localStorage.getItem("sigmaTheme") || "dark",
-  compact: localStorage.getItem("sigmaCompact") === "true"
+  compact: localStorage.getItem("sigmaCompact") === "true",
+  showExplanations: localStorage.getItem("sigmaShowExplanations") !== "false",
+  reduceMotion: localStorage.getItem("sigmaReduceMotion") === "true",
+  fontSize: localStorage.getItem("sigmaFontSize") || "normal"
 };
 
 function applySettings() {
@@ -91,6 +94,12 @@ function applySettings() {
   if (settings.theme !== "dark") document.body.classList.add(`theme-${settings.theme}`);
   document.getElementById("languageSetting").value = settings.language;
   document.getElementById("compactSetting").checked = settings.compact;
+  document.getElementById("showExplanationsSetting").checked = settings.showExplanations;
+  document.getElementById("reduceMotionSetting").checked = settings.reduceMotion;
+  document.getElementById("fontSizeSetting").value = settings.fontSize;
+  document.body.classList.remove("reduce-motion", "font-small", "font-large");
+  if (settings.reduceMotion) document.body.classList.add("reduce-motion");
+  if (settings.fontSize !== "normal") document.body.classList.add(`font-${settings.fontSize}`);
   document.querySelectorAll("#themeSetting button").forEach(button => {
     button.classList.toggle("active", button.dataset.theme === settings.theme);
   });
@@ -127,6 +136,30 @@ document.getElementById("compactSetting").addEventListener("change", event => {
   settings.compact = event.target.checked;
   localStorage.setItem("sigmaCompact", String(settings.compact));
   document.getElementById("examResult").querySelector(".exam-sheet")?.classList.toggle("compact", settings.compact);
+});
+document.getElementById("showExplanationsSetting").addEventListener("change", event => {
+  settings.showExplanations = event.target.checked;
+  localStorage.setItem("sigmaShowExplanations", String(settings.showExplanations));
+});
+document.getElementById("reduceMotionSetting").addEventListener("change", event => {
+  settings.reduceMotion = event.target.checked;
+  localStorage.setItem("sigmaReduceMotion", String(settings.reduceMotion));
+  applySettings();
+});
+document.getElementById("fontSizeSetting").addEventListener("change", event => {
+  settings.fontSize = event.target.value;
+  localStorage.setItem("sigmaFontSize", settings.fontSize);
+  applySettings();
+});
+document.getElementById("resetSettings").addEventListener("click", () => {
+  ["sigmaLanguage", "sigmaTheme", "sigmaCompact", "sigmaShowExplanations", "sigmaReduceMotion", "sigmaFontSize"].forEach(key => localStorage.removeItem(key));
+  settings.language = "de";
+  settings.theme = "dark";
+  settings.compact = false;
+  settings.showExplanations = true;
+  settings.reduceMotion = false;
+  settings.fontSize = "normal";
+  applySettings();
 });
 applySettings();
 
@@ -378,7 +411,20 @@ async function submitExam(manual) {
       output.className = "exam-submission";
       sheet.appendChild(output);
     }
-    output.innerHTML = `<strong>${manual ? "Abgabe gespeichert" : "Zeit abgelaufen – Arbeit automatisch abgegeben"}</strong><p>${escapeHtml(result.feedback)}</p>${result.objectiveTotal ? `<p>Objektive Punkte: ${result.objectivePoints} / ${result.objectiveTotal}</p>` : ""}`;
+    const showExplanations = localStorage.getItem("sigmaShowExplanations") !== "false";
+    const details = showExplanations && Array.isArray(result.results)
+      ? `<div class="exam-result-details">${result.results.map(item => {
+          const status = item.correct === true
+            ? '<span class="result-status correct">Richtig</span>'
+            : item.correct === false
+              ? '<span class="result-status incorrect">Falsch / Fehlerstelle</span>'
+              : '<span class="result-status review">Manuell prüfen</span>';
+          const solution = item.expected ? `<p><b>Lösung:</b> ${escapeHtml(item.expected)}</p>` : "";
+          const feedback = item.feedback ? `<p>${escapeHtml(item.feedback)}</p>` : "";
+          return `<section class="exam-result-item">${status}<h3>Aufgabe ${item.index}</h3><p><b>Deine Antwort:</b> ${escapeHtml(item.answer || "Keine Antwort")}</p>${solution}${feedback}</section>`;
+        }).join("")}</div>`
+      : "";
+    output.innerHTML = `<strong>${manual ? "Abgabe gespeichert" : "Zeit abgelaufen – Arbeit automatisch abgegeben"}</strong><p>${escapeHtml(result.feedback)}</p>${result.objectiveTotal ? `<p>Objektive Punkte: ${result.objectivePoints} / ${result.objectiveTotal}</p>` : ""}${details}`;
   } catch (error) {
     const output = document.getElementById("examSubmission") || document.createElement("div");
     output.className = "exam-submission";

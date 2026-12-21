@@ -293,14 +293,14 @@ app.post("/api/exam/submit", requireSupabaseAuth, async (req, res) => {
     const answer = String(answers[index] ?? "").trim();
     const type = String(task.type || "").toLowerCase();
     const key = task.answerKey;
+    const expected = typeof key === "string" ? key : key?.answer;
     let correct = null;
     if (type.includes("multiple") || type.includes("choice") || type.includes("true-false")) {
-      const expected = typeof key === "string" ? key : key?.answer;
       correct = Boolean(expected) && answer.toLowerCase() === String(expected).trim().toLowerCase();
     } else if (typeof key === "string" && key.trim()) {
       correct = answer.toLowerCase().includes(key.trim().toLowerCase());
     }
-    return { index: index + 1, answer, correct, points: Number(task.points) || 0 };
+    return { index: index + 1, prompt: task.prompt, answer, correct, expected: expected ? String(expected) : null, points: Number(task.points) || 0 };
   });
   if (apiKey) {
     const openTasks = tasks.map((task, index) => ({
