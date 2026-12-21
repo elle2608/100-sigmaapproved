@@ -424,6 +424,7 @@ button { cursor: pointer; }
 .flashcard-form textarea { width:100%; resize:vertical; border:1px solid #303030; border-radius:8px; background:#151515; color:#eee; padding:10px 12px; }
 .flashcard-list-wrap { display:grid; align-content:start; gap:12px; }
 .flashcard-list-header { display:flex; justify-content:space-between; color:#aaa; font-size:12px; }
+.flashcard-list-actions { display:flex; gap:8px; flex-wrap:wrap; }
 .flashcard-list { display:grid; gap:8px; max-height:380px; overflow:auto; }
 .flashcard-item { display:grid; grid-template-columns:1fr auto; gap:10px; border:1px solid #292929; border-radius:10px; background:#101010; padding:12px; }
 .flashcard-item strong { color:#ddd; font-size:13px; }
@@ -437,6 +438,8 @@ button { cursor: pointer; }
 .study-card strong { max-width:100%; font-size:24px; overflow-wrap:anywhere; }
 .study-actions { display:flex; gap:8px; }
 .study-progress { color:#777; font-size:11px; }
+
+.print-card-sheet { display:none; }
 .settings-card { padding: 20px; border: 1px solid #252525; border-radius: 14px; background: #101010; }
 .settings-card h2 { margin: 0 0 5px; font-size: 15px; }
 .settings-card p { margin: 0 0 16px; color: #777; font-size: 12px; }
@@ -537,6 +540,18 @@ body.theme-light .composer textarea { color: #111; }
 
 @media print {
   body, .main { background: #fff !important; }
+
+  @media print {
+    body.flashcards-printing .sidebar,
+    body.flashcards-printing .topbar,
+    body.flashcards-printing .page-heading,
+    body.flashcards-printing .flashcard-layout,
+    body.flashcards-printing .card-study { display:none !important; }
+    body.flashcards-printing .print-card-sheet { display:grid !important; grid-template-columns:repeat(2,1fr); gap:12px; padding:20px; }
+    body.flashcards-printing .print-card { min-height:150px; break-inside:avoid; border:1px solid #333; background:#fff; color:#111; padding:16px; }
+    body.flashcards-printing .print-card strong { display:block; margin-bottom:10px; font-size:13px; }
+    body.flashcards-printing .print-card span { display:block; color:#444; font-size:12px; }
+  }
   .sidebar, .topbar, .page-heading, #examForm, .exam-controls { display: none !important; }
   .app-shell { display: block; height: auto; }
   .tool-view { display: block !important; height: auto; }

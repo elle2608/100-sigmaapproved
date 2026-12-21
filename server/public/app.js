@@ -317,6 +317,7 @@ function renderFlashcards() {
   document.getElementById("cardCount").textContent =
     `${flashcards.length} Karte${flashcards.length === 1 ? "" : "n"}`;
   document.getElementById("startCardStudy").disabled = flashcards.length === 0;
+  document.getElementById("printCards").disabled = flashcards.length === 0;
   document.getElementById("cardList").innerHTML = flashcards.length
     ? flashcards.map((card, index) => `
       <div class="flashcard-item">
@@ -382,6 +383,24 @@ document.getElementById("cardKnown").addEventListener("click", () => {
   showStudyCard();
 });
 renderFlashcards();
+
+document.getElementById("printCards").addEventListener("click", () => {
+  if (!flashcards.length) return;
+  let sheet = document.querySelector(".print-card-sheet");
+  if (!sheet) {
+    sheet = document.createElement("div");
+    sheet.className = "print-card-sheet";
+    document.querySelector("#cards .tool-content").appendChild(sheet);
+  }
+  const deckName = document.getElementById("cardDeckName").value.trim() || "Lernkarten";
+  sheet.innerHTML = `<h1 style="grid-column:1/-1">${escapeHtml(deckName)}</h1>` +
+    flashcards.map(card =>
+      `<article class="print-card"><strong>${escapeHtml(card.front)}</strong><span>${escapeHtml(card.back)}</span></article>`
+    ).join("");
+  document.body.classList.add("flashcards-printing");
+  window.print();
+  setTimeout(() => document.body.classList.remove("flashcards-printing"), 100);
+});
 
 addMessage("Hey! Ich bin Sigma AI. Woran möchtest du heute arbeiten?", false);
 
