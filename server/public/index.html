@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>100% Sigma Approved</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside>
+      <h1>100%<br>Sigma Approved</h1>
+      <nav>
+        <button class="nav-button active" data-view="chat">Sigma AI</button>
+        <button class="nav-button" data-view="plan">Lernplan</button>
+        <button class="nav-button" data-view="exam">Prüfungen</button>
+      </nav>
+      <div id="aiStatus" class="status">KI-Status wird geprüft…</div>
+      <div class="status">Offline-Hilfsfunktionen sind verfügbar.</div>
+    </aside>
+    <main>
+      <section id="chat" class="view active">
+        <header><p>Persönlicher Lernassistent</p><h2>Sigma AI</h2></header>
+        <div id="messages" class="messages"></div>
+        <form id="chatForm" class="composer">
+          <input id="chatInput" aria-label="Nachricht" placeholder="Frage Sigma AI …" required>
+          <button>Senden</button>
+        </form>
+      </section>
+
+      <section id="plan" class="view">
+        <header><p>Automatisches Lernen</p><h2>Mein Lernplan</h2></header>
+        <form id="planForm" class="panel">
+          <label>Lernziel<input name="goal" required placeholder="Französische Revolution"></label>
+          <label>Tage bis zur Prüfung<input name="deadlineDays" type="number" min="1" max="365" value="14" required></label>
+          <label>Minuten pro Tag<input name="minutesPerDay" type="number" min="10" max="300" value="45" required></label>
+          <button>Plan erstellen</button>
+        </form>
+        <div id="planResult" class="cards"></div>
+      </section>
+
+      <section id="exam" class="view">
+        <header><p>Prüfungsassistent</p><h2>Prüfungen</h2></header>
+        <form id="examForm" class="panel">
+          <label>Fach<input name="subject" required placeholder="Geschichte"></label>
+          <label>Thema<input name="topic" required placeholder="Französische Revolution"></label>
+          <label>Art<select name="kind"><option>Kurzer Wissenstest</option><option>Lernkontrolle</option><option>Klassenarbeit</option></select></label>
+          <label>Minuten<input name="durationMinutes" type="number" min="5" max="240" value="30" required></label>
+          <button>Mit KI erstellen</button>
+        </form>
+        <pre id="examResult" class="result"></pre>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+:root { color-scheme: dark; font-family: Inter, Segoe UI, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #09090d; color: #f7f5ff; }
+.app-shell { min-height: 100vh; display: grid; grid-template-columns: 250px 1fr; }
+aside { border-right: 1px solid #29253a; padding: 28px 20px; background: #101019; }
+aside h1 { margin: 0 0 32px; color: #ad92ff; font-size: 24px; text-transform: uppercase; }
+nav { display: grid; gap: 8px; }
+.nav-button { border: 0; border-radius: 10px; background: transparent; color: #bbb7cc; padding: 12px; text-align: left; cursor: pointer; }
+.nav-button.active, .nav-button:hover { background: #29213f; color: #fff; }
+.status { margin-top: 28px; color: #aaa5ba; font-size: 12px; }
+main { min-width: 0; height: 100vh; }
+.view { display: none; height: 100%; padding: 28px clamp(20px, 5vw, 72px); overflow: auto; }
+.view.active { display: flex; flex-direction: column; }
+header p { color: #aaa5ba; margin: 0; }
+header h2 { margin: 5px 0 24px; font-size: 34px; }
+.messages { flex: 1; overflow-y: auto; display: grid; align-content: start; gap: 12px; padding: 8px 0 20px; }
+.message { max-width: 72%; padding: 13px 16px; border-radius: 16px; background: #181724; line-height: 1.45; white-space: pre-wrap; }
+.message.user { justify-self: end; background: #403168; }
+.composer { display: flex; gap: 10px; background: #181724; border-radius: 14px; padding: 8px; }
+input, select { width: 100%; border: 1px solid #38344a; background: #12121a; color: #fff; border-radius: 9px; padding: 11px; }
+.composer input { border: 0; }
+button { border: 0; border-radius: 9px; background: #8d67ff; color: white; padding: 11px 16px; cursor: pointer; font-weight: 700; }
+.panel { display: grid; gap: 14px; max-width: 560px; background: #161620; padding: 20px; border-radius: 14px; }
+.panel label { display: grid; gap: 7px; color: #bbb7cc; }
+.cards { display: grid; gap: 10px; margin-top: 18px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.card { background: #171722; border: 1px solid #2d2940; border-radius: 12px; padding: 14px; }
+.card strong { color: #ad92ff; }
+.result { background: #15151f; padding: 18px; border-radius: 12px; white-space: pre-wrap; max-height: 55vh; overflow: auto; }
+@media (max-width: 700px) {
+  .app-shell { grid-template-columns: 1fr; }
+  aside { border-right: 0; border-bottom: 1px solid #29253a; }
+  aside h1 { font-size: 18px; margin-bottom: 14px; }
+  nav { grid-template-columns: repeat(3, 1fr); }
+  main { height: auto; min-height: calc(100vh - 150px); }
+  .view { height: auto; min-height: calc(100vh - 150px); }
+  .message { max-width: 88%; }
+}
