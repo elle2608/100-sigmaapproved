@@ -75,6 +75,27 @@ if (session?.access_token) {
   showAuth("login");
 }
 
+const accountMenuButton = document.getElementById("accountMenuButton");
+const accountMenu = document.getElementById("accountMenu");
+accountMenuButton?.addEventListener("click", () => {
+  accountMenu.hidden = !accountMenu.hidden;
+  accountMenuButton.setAttribute("aria-expanded", String(!accountMenu.hidden));
+});
+
+function logoutAccount() {
+  localStorage.removeItem("sigmaSession");
+  session = null;
+  accountMenu.hidden = true;
+  accountMenuButton.setAttribute("aria-expanded", "false");
+  document.getElementById("authEmail").value = "";
+  document.getElementById("authPassword").value = "";
+  showAuth("login");
+  authGate.classList.remove("hidden");
+}
+
+document.getElementById("logoutAccount")?.addEventListener("click", logoutAccount);
+document.getElementById("switchAccount")?.addEventListener("click", logoutAccount);
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }

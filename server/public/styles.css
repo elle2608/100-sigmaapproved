@@ -149,6 +149,21 @@ button { cursor: pointer; }
 .profile span { margin-top: 2px; color: #686868; }
 .avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #252525; color: #fff; font-size: 12px; }
 
+.account-menu-wrap { position: relative; }
+.account-menu {
+  position: absolute;
+  right: 0;
+  bottom: 34px;
+  width: 150px;
+  overflow: hidden;
+  border: 1px solid #303030;
+  border-radius: 9px;
+  background: #181818;
+  box-shadow: 0 14px 40px rgba(0,0,0,.55);
+}
+.account-menu button { display: block; width: 100%; border: 0; background: transparent; color: #ddd; padding: 10px 12px; text-align: left; font-size: 12px; }
+.account-menu button:hover { background: #252525; }
+
 .icon-button {
   border: 0;
   background: transparent;

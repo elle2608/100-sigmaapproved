@@ -71,7 +71,13 @@
             <strong>Mein Workspace</strong>
             <span>Privater Account</span>
           </div>
-          <button class="icon-button" aria-label="Menü">•••</button>
+          <div class="account-menu-wrap">
+            <button id="accountMenuButton" class="icon-button" aria-label="Account-Menü" aria-expanded="false">•••</button>
+            <div id="accountMenu" class="account-menu" hidden>
+              <button id="switchAccount" type="button">Konto wechseln</button>
+              <button id="logoutAccount" type="button">Abmelden</button>
+            </div>
+          </div>
         </div>
       </div>
     </aside>
